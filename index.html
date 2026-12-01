@@ -3,40 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#d62828">
+<meta name="theme-color" content="#0b2a6f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Albuquerque">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
-<link rel="apple-touch-icon" href="icone.svg">
+<link rel="apple-touch-icon" href="logo.png">
 <title>Albuquerque - Ofertas</title>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f4f4f4;color:#222;padding-bottom:70px}
-header{background:#d62828;color:#fff;padding:16px;position:sticky;top:0;z-index:5}
+header{background:linear-gradient(135deg,#050b1f,#0b2a6f);color:#f2c94c;border-bottom:3px solid #d4a017;padding:16px;position:sticky;top:0;z-index:5}
 header h1{font-size:20px}
+.topo{display:flex;align-items:center;gap:10px}
+.topo img{width:46px;height:46px;border-radius:10px;flex-shrink:0}
+header small{color:#fff}
 header small{opacity:.85;font-size:12px}
 .sel{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:0;font-size:15px}
 .tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd;z-index:5}
 .tab{flex:1;padding:14px 4px;text-align:center;font-weight:600;color:#777;border:0;background:none;font-size:14px}
-.tab.on{color:#d62828;border-top:3px solid #d62828}
+.tab.on{color:#0b2a6f;border-top:3px solid #d4a017}
 main{padding:12px}
 .card{display:flex;background:#fff;border-radius:14px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.card img,.semimg{width:110px;height:110px;object-fit:cover;flex-shrink:0;background:#ffd60a}
-.semimg{display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:#d62828}
+.card img,.semimg{width:110px;height:110px;object-fit:cover;flex-shrink:0;background:#f2c94c}
+.semimg{display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:#0b2a6f}
 .info{padding:10px 12px;flex:1}
 .prod{font-weight:700;font-size:16px}
 .prod small{font-weight:400;color:#777;font-size:13px}
 .desc{color:#555;font-size:13px;margin-top:3px}
 .de{color:#999;text-decoration:line-through;font-size:13px;margin-top:4px}
-.por{color:#d62828;font-weight:800;font-size:24px}
+.por{color:#0b2a6f;font-weight:800;font-size:24px}
 .meta{color:#777;font-size:12px;margin-top:2px}
 .loja{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.tag{display:inline-block;background:#ffd60a;color:#222;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;margin-bottom:6px}
+.tag{display:inline-block;background:#f2c94c;color:#222;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;margin-bottom:6px}
 .bts{margin-top:10px;display:flex;gap:8px}
-.bt{flex:1;text-align:center;background:#d62828;color:#fff;text-decoration:none;padding:10px;border-radius:10px;font-weight:600;border:0;font-size:15px}
+.bt{flex:1;text-align:center;background:#0b2a6f;color:#f2c94c;text-decoration:none;padding:10px;border-radius:10px;font-weight:600;border:0;font-size:15px}
 .bt.sec{background:#eee;color:#222}
 .vazio,.aviso{text-align:center;color:#777;padding:20px 10px}
 .aviso{padding:8px;font-size:13px}
@@ -45,7 +48,7 @@ main{padding:12px}
 .box p{color:#555;font-size:14px;margin-bottom:12px}
 .box select{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:15px;margin-bottom:10px}
 .ios{background:#fff8d6;border-radius:10px;padding:12px;font-size:14px;color:#444;margin-bottom:12px;display:none}
-#avMsg{margin-top:10px;font-size:14px;color:#d62828;text-align:center}
+#avMsg{margin-top:10px;font-size:14px;color:#0b2a6f;text-align:center}
 .link{display:block;margin-top:14px;text-align:center;color:#777;font-size:13px}
 .ad{display:block;margin-bottom:12px;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);background:#fff;text-decoration:none;color:#222;position:relative}
 .ad img{width:100%;display:block}
@@ -57,12 +60,12 @@ main{padding:12px}
 .trk .ad{flex:0 0 100%;scroll-snap-align:center;margin-bottom:0}
 .dots{text-align:center;margin-top:6px}
 .dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin:0 3px}
-.dots span.on{background:#d62828}
+.dots span.on{background:#d4a017}
 </style>
 </head>
 <body>
 <header>
-<h1>Supermercado Albuquerque</h1>
+<div class="topo"><img src="logo.png" alt="" onerror="this.style.display='none'"><h1>Supermercado Albuquerque</h1></div>
 <small id="atual">Carregando ofertas...</small>
 <select id="selLoja" class="sel" onchange="trocarLoja(this.value)"><option value="">Todas as lojas</option></select>
 </header>
