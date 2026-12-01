@@ -107,6 +107,7 @@ var EVT = 'https://albuquerque1905.app.n8n.cloud/webhook/albuquerque-anuncio';
 var VISTO = false;
 var CART = null;
 var BASE = location.pathname.replace(/[^/]*$/, '');
+var RAW = 'https://raw.githubusercontent.com/' + location.hostname.split('.')[0] + BASE + 'main/dados.json';
 var st = { dados: null, pos: null, loja: localStorage.getItem('alb_loja') || '', lojaAviso: localStorage.getItem('alb_loja_aviso') || '' };
 var OS = null;
 window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -213,7 +214,7 @@ function render(){
   document.getElementById('atual').textContent = st.dados && st.dados.atualizado_em ? 'Ofertas atualizadas em ' + st.dados.atualizado_em : '';
 }
 function carregar(){
-  fetch('dados.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+  fetch(RAW + '?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error('raw'); return r.json(); }).catch(function(){ return fetch('dados.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }); }).then(function(d){
     st.dados = { ofertas: d.ofertas || [], lojas: d.lojas || [], anuncios: d.anuncios || [], atualizado_em: d.atualizado_em || '' };
     autoLoja(); render();
   }).catch(function(){ document.getElementById('atual').textContent = 'Sem conexão. Tentando de novo...'; });
