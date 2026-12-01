@@ -47,6 +47,10 @@ main{padding:12px}
 .ios{background:#fff8d6;border-radius:10px;padding:12px;font-size:14px;color:#444;margin-bottom:12px;display:none}
 #avMsg{margin-top:10px;font-size:14px;color:#d62828;text-align:center}
 .link{display:block;margin-top:14px;text-align:center;color:#777;font-size:13px}
+.ad{display:block;margin-bottom:12px;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);background:#fff;text-decoration:none;color:#222;position:relative}
+.ad img{width:100%;display:block}
+.ad .adt{padding:8px 12px;font-weight:600;font-size:14px}
+.ad .adl{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 6px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -56,7 +60,7 @@ main{padding:12px}
 <select id="selLoja" class="sel" onchange="trocarLoja(this.value)"><option value="">Todas as lojas</option></select>
 </header>
 <main>
-<section id="p-ofertas"><div id="listaOfertas"><p class="vazio">Carregando...</p></div></section>
+<section id="p-ofertas"><div id="adsTopo"></div><div id="listaOfertas"><p class="vazio">Carregando...</p></div></section>
 <section id="p-lojas" style="display:none"><div id="listaLojas"></div></section>
 <section id="p-avisos" style="display:none">
 <div class="box">
@@ -77,6 +81,8 @@ main{padding:12px}
 </nav>
 <script>
 var APP_ID = 'f346c071-c0d0-41c3-98c3-e556be76e4cc';
+var EVT = 'https://albuquerque1905.app.n8n.cloud/webhook/albuquerque-anuncio';
+var VISTO = false;
 var BASE = location.pathname.replace(/[^/]*$/, '');
 var st = { dados: null, pos: null, loja: localStorage.getItem('alb_loja') || '', lojaAviso: localStorage.getItem('alb_loja_aviso') || '' };
 var OS = null;
@@ -128,6 +134,22 @@ function renderSelect(){
   document.getElementById('selLoja').innerHTML = opcoes(st.loja);
   document.getElementById('avLoja').innerHTML = opcoes(st.lojaAviso);
 }
+function adsVal(pos){ var h = hoje(); return (st.dados && st.dados.anuncios ? st.dados.anuncios : []).filter(function(a){ var lj = String(a.loja || '').toLowerCase(); return (a.posicao || 'topo') === pos && (!a.data_inicio || a.data_inicio <= h) && (!a.data_fim || a.data_fim >= h) && (!st.loja || !lj || lj === 'todas' || lj === st.loja.toLowerCase()); }); }
+function adHtml(a){ return '<a class="ad" target="_blank" rel="noopener" href="' + EVT + '-clique?id=' + encodeURIComponent(a.id) + '"><span class="adl">Patrocinado</span>' + (a.imagem_url ? '<img src="' + esc(a.imagem_url) + '" alt="">' : '') + (a.titulo ? '<div class="adt">' + esc(a.titulo) + (a.anunciante ? ' <small style="color:#777;font-weight:400">' + esc(a.anunciante) + '</small>' : '') + '</div>' : '') + '</a>'; }
+function contarVistos(l){ if (VISTO || !l.length) return; VISTO = true; if (Math.random() >= 0.05) return; var ids = []; l.forEach(function(a){ if (ids.indexOf(a.id) < 0) ids.push(a.id); }); new Image().src = EVT + '-visto?n=20&ids=' + encodeURIComponent(ids.join(',')) + '&t=' + Date.now(); }
+function renderAds(){
+  var t = adsVal('topo'), m = adsVal('entre_ofertas');
+  document.getElementById('adsTopo').innerHTML = t.map(adHtml).join('');
+  var lista = document.getElementById('listaOfertas');
+  var cards = lista.querySelectorAll('.card');
+  var usados = [];
+  if (m.length && cards.length) {
+    var k = 0;
+    for (var i = 3; i < cards.length; i += 4) { var d = document.createElement('div'); d.innerHTML = adHtml(m[k % m.length]); usados.push(m[k % m.length]); cards[i].parentNode.insertBefore(d.firstChild, cards[i].nextSibling); k++; }
+    if (!k) { var d2 = document.createElement('div'); d2.innerHTML = adHtml(m[0]); usados.push(m[0]); lista.appendChild(d2.firstChild); }
+  }
+  contarVistos(t.concat(usados));
+}
 function renderOfertas(){
   var box = document.getElementById('listaOfertas');
   var h = hoje();
@@ -163,12 +185,12 @@ function renderLojas(){
   }).join('');
 }
 function render(){
-  renderSelect(); renderOfertas(); renderLojas();
+  renderSelect(); renderOfertas(); renderAds(); renderLojas();
   document.getElementById('atual').textContent = st.dados && st.dados.atualizado_em ? 'Ofertas atualizadas em ' + st.dados.atualizado_em : '';
 }
 function carregar(){
   fetch('dados.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
-    st.dados = { ofertas: d.ofertas || [], lojas: d.lojas || [], atualizado_em: d.atualizado_em || '' };
+    st.dados = { ofertas: d.ofertas || [], lojas: d.lojas || [], anuncios: d.anuncios || [], atualizado_em: d.atualizado_em || '' };
     autoLoja(); render();
   }).catch(function(){ document.getElementById('atual').textContent = 'Sem conexão. Tentando de novo...'; });
 }
