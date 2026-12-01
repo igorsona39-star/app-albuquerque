@@ -61,7 +61,7 @@ main{padding:12px}
 <section id="p-avisos" style="display:none">
 <div class="box">
 <h2>Avisos de novas ofertas</h2>
-<p>Versão do app: 1796134381033</p>
+<p>Versão do app: 1796134612784</p>
 <p>Ative as notificações e avisamos no seu celular sempre que sair uma oferta nova.</p>
 <div id="iosDica" class="ios">No iPhone: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Abra o app pelo novo ícone e volte aqui para ativar.</div>
 <select id="avLoja" onchange="salvarLojaAviso()"><option value="">Todas as lojas</option></select>
@@ -83,6 +83,9 @@ var st = { dados: null, pos: null, loja: localStorage.getItem('alb_loja') || '',
 var OS = null;
 window.OneSignalDeferred = window.OneSignalDeferred || [];
 var OSERR = '';
+var LOGS = [];
+['error', 'warn'].forEach(function(k){ var f = console[k]; console[k] = function(){ try { var t = []; for (var q = 0; q < arguments.length; q++) { var v = arguments[q]; t.push((v && v.message) || String(v)); } LOGS.push(t.join(' ').slice(0, 220)); } catch (e) {} return f.apply(console, arguments); }; });
+window.addEventListener('unhandledrejection', function(ev){ LOGS.push('falha: ' + String((ev.reason && ev.reason.message) || ev.reason).slice(0, 220)); });
 OneSignalDeferred.push(async function(o){
   try {
     await o.init({ appId: APP_ID, serviceWorkerPath: BASE.slice(1) + 'OneSignalSDKWorker.js', serviceWorkerParam: { scope: BASE } });
@@ -208,7 +211,9 @@ async function ativarPush(){
       try { regs = (await navigator.serviceWorker.getRegistrations()).map(function(r){ return r.scope + ' ' + ((r.active && r.active.scriptURL) || 'sem script ativo'); }); } catch (e2) { regs = ['erro: ' + e2]; }
       var swErr = '';
       if (!regs.length) { try { await navigator.serviceWorker.register(BASE + 'OneSignalSDKWorker.js', { scope: BASE }); await OS.User.PushSubscription.optIn(); for (var j = 0; j < 20 && !OS.User.PushSubscription.id; j++) { await new Promise(function(r){ setTimeout(r, 1000); }); } if (OS.User.PushSubscription.id) { msg('Pronto! Você vai receber as novas ofertas no celular. (código ' + String(OS.User.PushSubscription.id).slice(0, 8) + ')'); return; } swErr = 'registrado agora, sem código'; } catch (e3) { swErr = 'erro ao registrar: ' + ((e3 && e3.message) || e3); } }
-      msg('Permissão: ' + OS.Notifications.permission + ' | inscrito: ' + OS.User.PushSubscription.optedIn + ' | token: ' + (OS.User.PushSubscription.token ? 'sim' : 'não') + ' | usuário: ' + (OS.User.onesignalId || 'nenhum') + ' | serviço: ' + (regs.join(' ; ') || 'nenhum') + (swErr ? ' (' + swErr + ')' : '') + '. Me envie este print.');
+      var psub = 'n/d';
+      try { var rg = await navigator.serviceWorker.getRegistration(BASE); psub = rg ? ((await rg.pushManager.getSubscription()) ? 'sim' : 'não') : 'sem registro'; } catch (e4) { psub = 'erro ' + e4; }
+      msg('Permissão: ' + OS.Notifications.permission + ' | inscrito: ' + OS.User.PushSubscription.optedIn + ' | token: ' + (OS.User.PushSubscription.token ? 'sim' : 'não') + ' | usuário: ' + (OS.User.onesignalId || 'nenhum') + ' | serviço: ' + (regs.join(' ; ') || 'nenhum') + (swErr ? ' (' + swErr + ')' : '') + ' | push do aparelho: ' + psub + ' | erros: ' + (LOGS.slice(-3).join(' // ') || 'nenhum') + '. Me envie este print.');
     }
   } catch (e) { msg('Não foi possível ativar neste aparelho.'); }
 }
