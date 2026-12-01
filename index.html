@@ -117,7 +117,7 @@ window.addEventListener('unhandledrejection', function(ev){ LOGS.push('falha: ' 
 OneSignalDeferred.push(async function(o){
   try {
     await o.init({ appId: APP_ID, serviceWorkerPath: BASE.slice(1) + 'OneSignalSDKWorker.js', serviceWorkerParam: { scope: BASE } });
-    OS = o; statusPush();
+    OS = o; statusPush(); if (o.User.PushSubscription.optedIn) { try { localStorage.setItem('alb_push_escolha', 'sim'); } catch (e) {} var pm = document.getElementById('pm'); if (pm) pm.remove(); }
   } catch (e) { OSERR = String((e && e.message) || e); }
 });
 function ehIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent); }
@@ -226,7 +226,7 @@ function localizar(){
   }, function(){}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
 }
 function trocarLoja(v){ st.loja = v; localStorage.setItem('alb_loja', v); render(); }
-function msg(t){ document.getElementById('avMsg').textContent = t; }
+function msg(t){ document.getElementById('avMsg').textContent = t; var pq = document.getElementById('pmMsg'); if (pq) pq.textContent = t; }
 function statusPush(){
   document.getElementById('iosDica').style.display = ehIOS() && !instalado() ? 'block' : 'none';
   if (!OS) return;
@@ -281,7 +281,7 @@ function mostrarInstalacao(){
   var and = /Android/i.test(ua);
   if (!ios && !and) return;
   var inApp = /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line[/]/i.test(ua);
-  var fim = '<li>Abra o app pelo ícone <b>Albuquerque</b> e, na aba <b>Avisos</b>, toque em <b>Ativar notificações</b>.</li>';
+  var fim = '<li>Abra o app pelo ícone <b>Albuquerque</b> e escolha se quer receber as notificações.</li>';
   var h;
   if (ios && (inApp || /CriOS|FxiOS|EdgiOS/.test(ua))) {
     h = '<h2>Abra no Safari</h2><p>Para instalar o app no iPhone, este link precisa ser aberto no <b>Safari</b>.</p><ol><li>Toque em <b>Copiar link</b> aqui embaixo.</li><li>Abra o <b>Safari</b>, cole o link na barra de endereço e abra.</li><li>Siga as instruções que vão aparecer.</li></ol><button class=ibt onclick=copiarLink()>Copiar link</button><p id=cpOk class=iok></p>';
@@ -297,7 +297,10 @@ function mostrarInstalacao(){
   document.body.appendChild(d);
   var b = document.getElementById('btInst'); if (b) b.style.display = PROMPT ? 'block' : 'none';
 }
+function pedirPush(){ if (!instalado()) return; try { if (localStorage.getItem('alb_push_escolha')) return; } catch (e) {} var d = document.createElement('div'); d.id = 'pm'; d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,11,31,.96);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto'; d.innerHTML = '<div class=icard><img src=logo-app.jpg><div class=ibody><h2>Quer receber as ofertas no celular?</h2><p>Para continuar, escolha uma opção. Você pode mudar depois na aba <b>Avisos</b>.</p><button id=pmSim class=ibt onclick=escolherPush(true)>Sim, ativar notificações</button><p id=pmMsg class=iok></p><button class=ifechar onclick=escolherPush(false)>Não quero receber avisos</button></div></div>'; document.body.appendChild(d); }
+async function escolherPush(sim){ if (!sim) { try { localStorage.setItem('alb_push_escolha', 'nao'); } catch (e) {} var d0 = document.getElementById('pm'); if (d0) d0.remove(); return; } var b = document.getElementById('pmSim'); if (b) { b.disabled = true; b.textContent = 'Ativando...'; } await ativarPush(); if (b) { b.disabled = false; b.textContent = 'Sim, ativar notificações'; } if (OS && OS.User.PushSubscription.optedIn && OS.User.PushSubscription.id) { try { localStorage.setItem('alb_push_escolha', 'sim'); } catch (e) {} var pq = document.getElementById('pmMsg'); if (pq) pq.textContent = 'Pronto! Notificações ativadas.'; setTimeout(function(){ var d = document.getElementById('pm'); if (d) d.remove(); }, 1500); } }
 mostrarInstalacao();
+pedirPush();
 carregar(); localizar();
 setInterval(carregar, 300000);
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) carregar(); });
