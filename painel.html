@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel - Supermercado Albuquerque</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f4f4f4;color:#222}
+header{background:#d62828;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px}
+header button{background:#fff;color:#d62828;border:0;border-radius:8px;padding:6px 12px;font-weight:600}
+nav{display:flex;gap:4px;background:#fff;padding:6px 10px;border-bottom:1px solid #ddd;overflow-x:auto}
+nav button{border:0;background:none;padding:10px 14px;font-weight:600;color:#777;border-radius:8px;font-size:15px;white-space:nowrap}
+nav button.on{background:#ffe5e5;color:#d62828}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.num{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.num b{display:block;font-size:30px;color:#d62828}
+.num span{color:#666;font-size:13px}
+.box{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
+.box h2{font-size:17px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #eee;vertical-align:top}
+th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
+.bt{background:#d62828;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.bt.sec{background:#eee;color:#222}
+.bt.peq{padding:5px 9px;font-size:12px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.form label{font-size:13px;color:#555;display:block}
+.form input,.form select,.form textarea{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:14px;margin-top:3px;font-family:inherit}
+.acoes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:#e6f4ea;color:#1e7b34}
+.tag.off{background:#eee;color:#777}
+.dica{color:#777;font-size:12px;margin-top:6px}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:9}
+#login{max-width:360px;margin:60px auto}
+.mini{width:56px;height:40px;object-fit:cover;border-radius:6px;background:#eee}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div id="login" class="box">
+<h2>Painel do app</h2>
+<p class="dica" style="margin-bottom:10px">Digite a senha do painel.</p>
+<div class="form"><label>Senha<input id="senha" type="password" onkeydown="if(event.key==='Enter')entrar()"></label></div>
+<div class="acoes"><button class="bt" onclick="entrar()">Entrar</button></div>
+</div>
+<div id="app" style="display:none">
+<header><h1>Painel - Supermercado Albuquerque</h1><button onclick="sair()">Sair</button></header>
+<nav>
+<button id="t-resumo" class="on" onclick="aba('resumo')">Resumo</button>
+<button id="t-ofertas" onclick="aba('ofertas')">Ofertas</button>
+<button id="t-lojas" onclick="aba('lojas')">Lojas</button>
+<button id="t-anuncios" onclick="aba('anuncios')">Anúncios</button>
+</nav>
+<main>
+<section id="p-resumo">
+<div class="cards" id="numeros"></div>
+<div class="box"><h2>Anúncios</h2><div class="scroll" id="resumoAds"></div>
+<p class="dica">Visualizações são estimadas: o app conta 1 em cada 20 aberturas e multiplica por 20. Cliques são contados um a um.</p></div>
+</section>
+<section id="p-ofertas" style="display:none">
+<div class="box"><h2 id="fo-titulo">Nova oferta</h2>
+<div class="form">
+<input type="hidden" id="fo-oferta_id"><input type="hidden" id="fo-criado_em">
+<label>Produto *<input id="fo-produto" placeholder="Ex.: Arroz 5kg"></label>
+<label>Preço da oferta (R$) *<input id="fo-preco" placeholder="19,90"></label>
+<label>Preço antigo (R$)<input id="fo-preco_antigo" placeholder="24,90"></label>
+<label>Descrição<input id="fo-descricao" placeholder="Limite de 3 por cliente"></label>
+<label>Link da foto<input id="fo-imagem_url" placeholder="https://..."></label>
+<label>Loja<select id="fo-loja"></select></label>
+<label>Início<input id="fo-data_inicio" type="date"></label>
+<label>Fim<input id="fo-data_fim" type="date"></label>
+<label>Situação<select id="fo-ativo"><option value="true">Ativa</option><option value="false">Pausada</option></select></label>
+<label>Avisar clientes no celular?<select id="fo-enviar_aviso"><option value="Não">Não</option><option value="Sim">Sim</option></select></label>
+</div>
+<div class="acoes"><button class="bt" onclick="salvarOferta()">Salvar oferta</button><button class="bt sec" onclick="limparOferta()">Limpar</button></div>
+<p class="dica">O app atualiza em cerca de 1 minuto. Se escolher Sim, todos que ativaram os avisos recebem a notificação.</p>
+</div>
+<div class="box"><h2>Ofertas</h2><div class="scroll" id="listaOfertas"></div></div>
+</section>
+<section id="p-lojas" style="display:none">
+<div class="box"><h2 id="fl-titulo">Nova loja</h2>
+<div class="form">
+<input type="hidden" id="fl-loja_original">
+<label>Nome da loja *<input id="fl-loja" placeholder="Ex.: Centro"></label>
+<label>Endereço *<input id="fl-endereco"></label>
+<label>Telefone<input id="fl-telefone"></label>
+<label>Horário<input id="fl-horario" placeholder="Seg a Sáb 7h às 22h"></label>
+<label>Latitude *<input id="fl-latitude" placeholder="-8.0476"></label>
+<label>Longitude *<input id="fl-longitude" placeholder="-34.8770"></label>
+<label>Situação<select id="fl-ativo"><option value="true">Aberta</option><option value="false">Oculta no app</option></select></label>
+</div>
+<div class="acoes"><button class="bt" onclick="salvarLoja()">Salvar loja</button><button class="bt sec" onclick="limparLoja()">Limpar</button></div>
+<p class="dica">Latitude e longitude: no Google Maps, segure o dedo sobre a loja e copie os dois números.</p>
+</div>
+<div class="box"><h2>Lojas</h2><div class="scroll" id="listaLojas"></div></div>
+</section>
+<section id="p-anuncios" style="display:none">
+<div class="box"><h2 id="fa-titulo">Novo anúncio</h2>
+<div class="form">
+<input type="hidden" id="fa-anuncio_id"><input type="hidden" id="fa-criado_em">
+<label>Anunciante *<input id="fa-anunciante" placeholder="Ex.: Coca-Cola"></label>
+<label>Título<input id="fa-titulo_txt" placeholder="Texto abaixo da imagem"></label>
+<label>Link da imagem (banner)<input id="fa-imagem_url" placeholder="https://..."></label>
+<label>Link ao tocar<input id="fa-link" placeholder="https://site-do-anunciante"></label>
+<label>Onde aparece<select id="fa-posicao"><option value="topo">Topo das ofertas</option><option value="entre_ofertas">Entre as ofertas</option></select></label>
+<label>Loja<select id="fa-loja"></select></label>
+<label>Início<input id="fa-data_inicio" type="date"></label>
+<label>Fim<input id="fa-data_fim" type="date"></label>
+<label>Situação<select id="fa-ativo"><option value="true">Ativo</option><option value="false">Pausado</option></select></label>
+</div>
+<div class="acoes"><button class="bt" onclick="salvarAnuncio()">Salvar anúncio</button><button class="bt sec" onclick="limparAnuncio()">Limpar</button></div>
+<p class="dica">Banner recomendado: 1200 x 400 pixels. Precisa de imagem ou título.</p>
+</div>
+<div class="box"><h2>Anúncios</h2><div class="scroll" id="listaAnuncios"></div></div>
+</section>
+</main>
+</div>
+<div id="msg"></div>
+<script>
+var API = 'https://albuquerque1905.app.n8n.cloud/webhook/albuquerque-painel-api';
+var D = { ofertas: [], lojas: [], anuncios: [], aparelhos: null };
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+function aviso(t){ var m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(m._t); m._t = setTimeout(function(){ m.style.display = 'none'; }, 4000); }
+function br(d){ return d ? String(d).slice(0, 10).split('-').reverse().join('/') : ''; }
+function n(v){ return Number(v || 0).toLocaleString('pt-BR'); }
+function api(p){
+  p.senha = sessionStorage.getItem('alb_painel') || '';
+  return fetch(API, { method: 'POST', body: new URLSearchParams({ dados: JSON.stringify(p) }) }).then(function(r){
+    return r.json().catch(function(){ return { ok: false, erro: 'Resposta inválida (' + r.status + ')' }; });
+  }).then(function(j){ if (j && j.ok === false) throw new Error(j.erro || 'Erro'); return j; });
+}
+function entrar(){
+  sessionStorage.setItem('alb_painel', $('senha').value);
+  carregar(true);
+}
+function sair(){ sessionStorage.removeItem('alb_painel'); location.reload(); }
+function carregar(login){
+  return api({ acao: 'carregar' }).then(function(j){
+    D = j; $('login').style.display = 'none'; $('app').style.display = 'block'; render();
+  }).catch(function(e){
+    if (login || !$('app').offsetParent) { $('login').style.display = 'block'; $('app').style.display = 'none'; }
+    aviso('Não foi possível entrar: ' + e.message);
+  });
+}
+function aba(t){
+  ['resumo', 'ofertas', 'lojas', 'anuncios'].forEach(function(x){ $('p-' + x).style.display = x === t ? 'block' : 'none'; $('t-' + x).className = x === t ? 'on' : ''; });
+}
+function opLojas(sel){
+  var o = '<option value="Todas">Todas as lojas</option>';
+  D.lojas.forEach(function(l){ o += '<option' + (l.loja === sel ? ' selected' : '') + '>' + esc(l.loja) + '</option>'; });
+  return o;
+}
+function hoje(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function valida(x){ var h = hoje(); return x.ativo !== false && (!x.data_fim || x.data_fim >= h); }
+function render(){
+  var ap = D.aparelhos;
+  var ofAt = D.ofertas.filter(valida).length, adAt = D.anuncios.filter(valida).length;
+  var vis = 0, cli = 0; D.anuncios.forEach(function(a){ vis += Number(a.visualizacoes || 0); cli += Number(a.cliques || 0); });
+  $('numeros').innerHTML =
+    '<div class="num"><b>' + (ap && ap.ativos != null ? n(ap.ativos) : '?') + '</b><span>celulares com notificação ativa' + (ap && ap.total != null ? ' (de ' + n(ap.total) + ' registrados)' : '') + '</span></div>' +
+    '<div class="num"><b>' + ofAt + '</b><span>ofertas no ar</span></div>' +
+    '<div class="num"><b>' + D.lojas.filter(function(l){ return l.ativo !== false; }).length + '</b><span>lojas no app</span></div>' +
+    '<div class="num"><b>' + adAt + '</b><span>anúncios no ar</span></div>' +
+    '<div class="num"><b>' + n(vis) + '</b><span>visualizações de anúncios (estimadas)</span></div>' +
+    '<div class="num"><b>' + n(cli) + '</b><span>cliques em anúncios</span></div>';
+  $('resumoAds').innerHTML = tabAds(false);
+  $('listaOfertas').innerHTML = D.ofertas.length ? '<table><tr><th></th><th>Produto</th><th>Preço</th><th>Loja</th><th>Período</th><th>Situação</th><th></th></tr>' + D.ofertas.map(function(o){
+    return '<tr><td>' + (o.imagem_url ? '<img class="mini" src="' + esc(o.imagem_url) + '">' : '') + '</td><td><b>' + esc(o.produto) + '</b><br><small>' + esc(o.descricao) + '</small></td><td>' + (o.preco_antigo ? '<s>R$ ' + esc(o.preco_antigo) + '</s><br>' : '') + 'R$ ' + esc(o.preco) + '</td><td>' + esc(o.loja) + '</td><td>' + br(o.data_inicio) + (o.data_fim ? ' a ' + br(o.data_fim) : '') + '</td><td>' + (valida(o) ? '<span class="tag">No ar</span>' : '<span class="tag off">Fora do ar</span>') + '</td><td><button class="bt sec peq" onclick="editarOferta(' + o.id + ')">Editar</button> <button class="bt peq" onclick="excluir(\'oferta\',' + o.id + ')">Excluir</button></td></tr>';
+  }).join('') + '</table>' : '<p class="dica">Nenhuma oferta ainda.</p>';
+  $('listaLojas').innerHTML = D.lojas.length ? '<table><tr><th>Loja</th><th>Endereço</th><th>Telefone</th><th>Localização</th><th>Situação</th><th></th></tr>' + D.lojas.map(function(l){
+    return '<tr><td><b>' + esc(l.loja) + '</b><br><small>' + esc(l.horario) + '</small></td><td>' + esc(l.endereco) + '</td><td>' + esc(l.telefone) + '</td><td>' + (Number(l.latitude) && Number(l.longitude) ? 'OK' : '<span class="tag off">Sem localização</span>') + '</td><td>' + (l.ativo !== false ? '<span class="tag">No app</span>' : '<span class="tag off">Oculta</span>') + '</td><td><button class="bt sec peq" onclick="editarLoja(' + l.id + ')">Editar</button> <button class="bt peq" onclick="excluir(\'loja\',' + l.id + ')">Excluir</button></td></tr>';
+  }).join('') + '</table>' : '<p class="dica">Nenhuma loja ainda.</p>';
+  $('listaAnuncios').innerHTML = tabAds(true);
+  if (!$('fo-oferta_id').value) $('fo-loja').innerHTML = opLojas('Todas');
+  if (!$('fa-anuncio_id').value) $('fa-loja').innerHTML = opLojas('Todas');
+}
+function tabAds(acoes){
+  if (!D.anuncios.length) return '<p class="dica">Nenhum anúncio ainda.</p>';
+  return '<table><tr><th></th><th>Anunciante</th><th>Onde</th><th>Período</th><th>Visualizações*</th><th>Cliques</th><th>Taxa</th><th>Situação</th>' + (acoes ? '<th></th>' : '') + '</tr>' + D.anuncios.map(function(a){
+    var v = Number(a.visualizacoes || 0), c = Number(a.cliques || 0);
+    return '<tr><td>' + (a.imagem_url ? '<img class="mini" src="' + esc(a.imagem_url) + '">' : '') + '</td><td><b>' + esc(a.anunciante) + '</b><br><small>' + esc(a.titulo) + '</small></td><td>' + (a.posicao === 'entre_ofertas' ? 'Entre ofertas' : 'Topo') + '<br><small>' + esc(a.loja || 'Todas') + '</small></td><td>' + br(a.data_inicio) + (a.data_fim ? ' a ' + br(a.data_fim) : '') + '</td><td>' + n(v) + '</td><td>' + n(c) + '</td><td>' + (v ? (c / v * 100).toFixed(1).replace('.', ',') + '%' : '-') + '</td><td>' + (valida(a) ? '<span class="tag">No ar</span>' : '<span class="tag off">Fora do ar</span>') + '</td>' + (acoes ? '<td><button class="bt sec peq" onclick="editarAnuncio(' + a.id + ')">Editar</button> <button class="bt peq" onclick="excluir(\'anuncio\',' + a.id + ')">Excluir</button></td>' : '') + '</tr>';
+  }).join('') + '</table>';
+}
+function pega(p, campos){ var r = {}; campos.forEach(function(c){ r[c] = $(p + c).value; }); return r; }
+function poe(p, obj, campos){ campos.forEach(function(c){ $(p + c).value = obj[c] == null ? '' : String(obj[c]); }); }
+var CO = ['oferta_id', 'criado_em', 'produto', 'preco', 'preco_antigo', 'descricao', 'imagem_url', 'data_inicio', 'data_fim'];
+var CL = ['loja', 'endereco', 'telefone', 'horario', 'latitude', 'longitude'];
+var CA = ['anuncio_id', 'criado_em', 'anunciante', 'imagem_url', 'link', 'posicao', 'data_inicio', 'data_fim'];
+function salvar(tipo, reg, depois){
+  aviso('Salvando...');
+  return api({ acao: 'salvar', tipo: tipo, registro: reg }).then(function(){ aviso('Salvo! O app atualiza em cerca de 1 minuto.'); depois(); return carregar(); }).catch(function(e){ aviso('Erro: ' + e.message); });
+}
+function excluir(tipo, id){
+  if (!confirm('Excluir de vez? Para só tirar do app, use Editar e mude a situação.')) return;
+  api({ acao: 'excluir', tipo: tipo, id: id }).then(function(){ aviso('Excluído.'); carregar(); }).catch(function(e){ aviso('Erro: ' + e.message); });
+}
+function salvarOferta(){
+  var r = pega('fo-', CO); r.loja = $('fo-loja').value; r.ativo = $('fo-ativo').value === 'true'; r.enviar_aviso = $('fo-enviar_aviso').value;
+  if (!r.produto || !r.preco) { aviso('Preencha produto e preço.'); return; }
+  salvar('oferta', r, limparOferta);
+}
+function editarOferta(id){
+  var o = D.ofertas.filter(function(x){ return x.id === id; })[0]; if (!o) return;
+  poe('fo-', o, CO); $('fo-loja').innerHTML = opLojas(o.loja || 'Todas'); $('fo-ativo').value = String(o.ativo !== false); $('fo-enviar_aviso').value = 'Não';
+  $('fo-titulo').textContent = 'Editar oferta'; window.scrollTo(0, 0);
+}
+function limparOferta(){ poe('fo-', {}, CO); $('fo-ativo').value = 'true'; $('fo-enviar_aviso').value = 'Não'; $('fo-loja').innerHTML = opLojas('Todas'); $('fo-titulo').textContent = 'Nova oferta'; }
+function salvarLoja(){
+  var r = pega('fl-', CL); r.loja_original = $('fl-loja_original').value; r.ativo = $('fl-ativo').value === 'true';
+  if (!r.loja || !r.endereco || !r.latitude || !r.longitude) { aviso('Preencha nome, endereço, latitude e longitude.'); return; }
+  salvar('loja', r, limparLoja);
+}
+function editarLoja(id){
+  var l = D.lojas.filter(function(x){ return x.id === id; })[0]; if (!l) return;
+  poe('fl-', l, CL); $('fl-loja_original').value = l.loja; $('fl-ativo').value = String(l.ativo !== false);
+  $('fl-titulo').textContent = 'Editar loja'; window.scrollTo(0, 0);
+}
+function limparLoja(){ poe('fl-', {}, CL); $('fl-loja_original').value = ''; $('fl-ativo').value = 'true'; $('fl-titulo').textContent = 'Nova loja'; }
+function salvarAnuncio(){
+  var r = pega('fa-', CA); r.titulo = $('fa-titulo_txt').value; r.loja = $('fa-loja').value; r.ativo = $('fa-ativo').value === 'true';
+  if (!r.anunciante || (!r.imagem_url && !r.titulo)) { aviso('Preencha o anunciante e a imagem ou o título.'); return; }
+  salvar('anuncio', r, limparAnuncio);
+}
+function editarAnuncio(id){
+  var a = D.anuncios.filter(function(x){ return x.id === id; })[0]; if (!a) return;
+  poe('fa-', a, CA); $('fa-titulo_txt').value = a.titulo || ''; $('fa-posicao').value = a.posicao || 'topo'; $('fa-loja').innerHTML = opLojas(a.loja || 'Todas'); $('fa-ativo').value = String(a.ativo !== false);
+  $('fa-titulo').textContent = 'Editar anúncio'; window.scrollTo(0, 0);
+}
+function limparAnuncio(){ poe('fa-', {}, CA); $('fa-titulo_txt').value = ''; $('fa-posicao').value = 'topo'; $('fa-ativo').value = 'true'; $('fa-loja').innerHTML = opLojas('Todas'); $('fa-titulo').textContent = 'Novo anúncio'; }
+if (sessionStorage.getItem('alb_painel')) carregar(true);
+</script>
+</body>
+</html>
