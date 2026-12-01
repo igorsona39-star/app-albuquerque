@@ -69,7 +69,9 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <label>Preço da oferta (R$) *<input id="fo-preco" placeholder="19,90"></label>
 <label>Preço antigo (R$)<input id="fo-preco_antigo" placeholder="24,90"></label>
 <label>Descrição<input id="fo-descricao" placeholder="Limite de 3 por cliente"></label>
-<label>Link da foto<input id="fo-imagem_url" placeholder="https://..."></label>
+<label>Carregar foto (do computador ou celular)<input id="fo-arquivo" type="file" accept="image/*" onchange="lerBanner(this, 'fo-')"></label>
+<div id="fo-previa"></div>
+<label>Ou link da foto<input id="fo-imagem_url" placeholder="https://..."></label>
 <label>Loja<select id="fo-loja"></select></label>
 <label>Início<input id="fo-data_inicio" type="date"></label>
 <label>Fim<input id="fo-data_fim" type="date"></label>
@@ -104,7 +106,7 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <input type="hidden" id="fa-anuncio_id"><input type="hidden" id="fa-criado_em">
 <label>Anunciante *<input id="fa-anunciante" placeholder="Ex.: Coca-Cola"></label>
 <label>Título<input id="fa-titulo_txt" placeholder="Texto abaixo da imagem"></label>
-<label>Carregar banner (foto do computador ou celular)<input id="fa-arquivo" type="file" accept="image/*" onchange="lerBanner(this)"></label>
+<label>Carregar banner (foto do computador ou celular)<input id="fa-arquivo" type="file" accept="image/*" onchange="lerBanner(this, 'fa-')"></label>
 <label>Ou cole o link da imagem<input id="fa-imagem_url" placeholder="https://..."></label>
 <div id="fa-previa"></div>
 <label>Link ao tocar<input id="fa-link" placeholder="https://site-do-anunciante"></label>
@@ -204,14 +206,15 @@ function excluir(tipo, id){
 function salvarOferta(){
   var r = pega('fo-', CO); r.loja = $('fo-loja').value; r.ativo = $('fo-ativo').value === 'true'; r.enviar_aviso = $('fo-enviar_aviso').value;
   if (!r.produto || !r.preco) { aviso('Preencha produto e preço.'); return; }
-  salvar('oferta', r, limparOferta);
+  salvar('oferta', r, limparOferta, FOTO);
 }
 function editarOferta(id){
   var o = D.ofertas.filter(function(x){ return x.id === id; })[0]; if (!o) return;
   poe('fo-', o, CO); $('fo-loja').innerHTML = opLojas(o.loja || 'Todas'); $('fo-ativo').value = String(o.ativo !== false); $('fo-enviar_aviso').value = 'Não';
+  FOTO = ''; $('fo-arquivo').value = ''; $('fo-previa').innerHTML = o.imagem_url ? '<img src="' + esc(o.imagem_url) + '" style="max-width:100%;max-height:160px;border-radius:8px;margin:6px 0">' : '';
   $('fo-titulo').textContent = 'Editar oferta'; window.scrollTo(0, 0);
 }
-function limparOferta(){ poe('fo-', {}, CO); $('fo-ativo').value = 'true'; $('fo-enviar_aviso').value = 'Não'; $('fo-loja').innerHTML = opLojas('Todas'); $('fo-titulo').textContent = 'Nova oferta'; }
+function limparOferta(){ FOTO = ''; $('fo-arquivo').value = ''; $('fo-previa').innerHTML = ''; poe('fo-', {}, CO); $('fo-ativo').value = 'true'; $('fo-enviar_aviso').value = 'Não'; $('fo-loja').innerHTML = opLojas('Todas'); $('fo-titulo').textContent = 'Nova oferta'; }
 function salvarLoja(){
   var r = pega('fl-', CL); r.loja_original = $('fl-loja_original').value; r.ativo = $('fl-ativo').value === 'true';
   if (!r.loja || !r.endereco || !r.latitude || !r.longitude) { aviso('Preencha nome, endereço, latitude e longitude.'); return; }
@@ -234,9 +237,10 @@ function editarAnuncio(id){
   BANNER = ''; $('fa-arquivo').value = ''; $('fa-previa').innerHTML = a.imagem_url ? '<img src="' + esc(a.imagem_url) + '" style="max-width:100%;max-height:160px;border-radius:8px;margin:6px 0">' : '';
   $('fa-titulo').textContent = 'Editar anúncio'; window.scrollTo(0, 0);
 }
-var BANNER = '';
-function lerBanner(inp){
-  BANNER = ''; $('fa-previa').innerHTML = '';
+var BANNER = '', FOTO = '';
+function poeImg(pre, v){ if (pre === 'fo-') FOTO = v; else BANNER = v; }
+function lerBanner(inp, pre){
+  pre = pre || 'fa-'; poeImg(pre, ''); $(pre + 'previa').innerHTML = '';
   var f = inp.files && inp.files[0]; if (!f) return;
   if (!/^image\//.test(f.type)) { aviso('Escolha um arquivo de imagem.'); inp.value = ''; return; }
   aviso('Preparando imagem...');
@@ -250,9 +254,9 @@ function lerBanner(inp){
       var x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
       var q = 0.85, u = c.toDataURL('image/jpeg', q);
       while (u.length > 1400000 && q > 0.4) { q -= 0.15; u = c.toDataURL('image/jpeg', q); }
-      BANNER = u.split(',')[1];
-      $('fa-previa').innerHTML = '<img src="' + u + '" style="max-width:100%;max-height:160px;border-radius:8px;margin:6px 0">';
-      aviso('Imagem pronta. Clique em Salvar anúncio.');
+      poeImg(pre, u.split(',')[1]);
+      $(pre + 'previa').innerHTML = '<img src="' + u + '" style="max-width:100%;max-height:160px;border-radius:8px;margin:6px 0">';
+      aviso(pre === 'fo-' ? 'Foto pronta. Clique em Salvar oferta.' : 'Imagem pronta. Clique em Salvar anúncio.');
     };
     im.onerror = function(){ aviso('Não consegui ler essa imagem. Tente JPG ou PNG.'); inp.value = ''; };
     im.src = rd.result;
