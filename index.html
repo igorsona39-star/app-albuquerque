@@ -61,7 +61,6 @@ main{padding:12px}
 <section id="p-avisos" style="display:none">
 <div class="box">
 <h2>Avisos de novas ofertas</h2>
-<p>Versão do app: 1796134612784</p>
 <p>Ative as notificações e avisamos no seu celular sempre que sair uma oferta nova.</p>
 <div id="iosDica" class="ios">No iPhone: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Abra o app pelo novo ícone e volte aqui para ativar.</div>
 <select id="avLoja" onchange="salvarLojaAviso()"><option value="">Todas as lojas</option></select>
@@ -213,7 +212,7 @@ async function ativarPush(){
       if (!regs.length) { try { await navigator.serviceWorker.register(BASE + 'OneSignalSDKWorker.js', { scope: BASE }); await OS.User.PushSubscription.optIn(); for (var j = 0; j < 20 && !OS.User.PushSubscription.id; j++) { await new Promise(function(r){ setTimeout(r, 1000); }); } if (OS.User.PushSubscription.id) { msg('Pronto! Você vai receber as novas ofertas no celular. (código ' + String(OS.User.PushSubscription.id).slice(0, 8) + ')'); return; } swErr = 'registrado agora, sem código'; } catch (e3) { swErr = 'erro ao registrar: ' + ((e3 && e3.message) || e3); } }
       var psub = 'n/d';
       try { var rg = await navigator.serviceWorker.getRegistration(BASE); psub = rg ? ((await rg.pushManager.getSubscription()) ? 'sim' : 'não') : 'sem registro'; } catch (e4) { psub = 'erro ' + e4; }
-      msg('Permissão: ' + OS.Notifications.permission + ' | inscrito: ' + OS.User.PushSubscription.optedIn + ' | token: ' + (OS.User.PushSubscription.token ? 'sim' : 'não') + ' | usuário: ' + (OS.User.onesignalId || 'nenhum') + ' | serviço: ' + (regs.join(' ; ') || 'nenhum') + (swErr ? ' (' + swErr + ')' : '') + ' | push do aparelho: ' + psub + ' | erros: ' + (LOGS.slice(-3).join(' // ') || 'nenhum') + '. Me envie este print.');
+      msg('Não foi possível ativar agora. Feche o app, abra de novo pelo ícone e tente outra vez.');
     }
   } catch (e) { msg('Não foi possível ativar neste aparelho.'); }
 }
