@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Painel - Supermercado Albuquerque</title>
 <style>
+.lojasbox{margin:4px 0 10px;font-size:14px}.lojasbox>span{display:block;margin-bottom:6px;font-weight:600}.lojasck{display:flex;flex-wrap:wrap;gap:8px 16px;background:#f7f7f7;border-radius:10px;padding:10px}.lojasck .ck{display:flex;align-items:center;gap:6px;margin:0;font-weight:400;cursor:pointer}.lojasck input{width:auto!important;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f4f4f4;color:#222}
 header{background:#d62828;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
@@ -72,7 +73,7 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <label>Carregar foto (do computador ou celular)<input id="fo-arquivo" type="file" accept="image/*" onchange="lerBanner(this, 'fo-')"></label>
 <div id="fo-previa"></div>
 <label>Ou link da foto<input id="fo-imagem_url" placeholder="https://..."></label>
-<label>Loja<select id="fo-loja"></select></label>
+<div class="lojasbox"><span>Lojas onde a oferta vale</span><div id="fo-loja" class="lojasck"></div></div>
 <label>Início<input id="fo-data_inicio" type="date"></label>
 <label>Fim<input id="fo-data_fim" type="date"></label>
 <label>Situação<select id="fo-ativo"><option value="true">Ativa</option><option value="false">Pausada</option></select></label>
@@ -154,6 +155,16 @@ function carregar(login){
 function aba(t){
   ['resumo', 'ofertas', 'lojas', 'anuncios'].forEach(function(x){ $('p-' + x).style.display = x === t ? 'block' : 'none'; $('t-' + x).className = x === t ? 'on' : ''; });
 }
+function ckLojas(sel){
+  var p = String(sel || 'Todas').split(';').map(function(s){ return s.trim(); }).filter(Boolean);
+  var todas = !p.length || p.indexOf('Todas') >= 0;
+  var h = '<label class="ck"><input type="checkbox" class="ckt" onchange="ckTodas(this)"' + (todas ? ' checked' : '') + '> <b>Todas as lojas</b></label>';
+  D.lojas.forEach(function(l){ h += '<label class="ck"><input type="checkbox" class="ckl" value="' + esc(l.loja) + '" onchange="ckUma()"' + (!todas && p.indexOf(l.loja) >= 0 ? ' checked' : '') + '> ' + esc(l.loja) + '</label>'; });
+  return h;
+}
+function ckTodas(c){ if (c.checked) document.querySelectorAll('#fo-loja .ckl').forEach(function(x){ x.checked = false; }); else if (!document.querySelectorAll('#fo-loja .ckl:checked').length) c.checked = true; }
+function ckUma(){ document.querySelector('#fo-loja .ckt').checked = !document.querySelectorAll('#fo-loja .ckl:checked').length; }
+function lerLojas(){ var s = []; document.querySelectorAll('#fo-loja .ckl:checked').forEach(function(x){ s.push(x.value); }); return s.length ? s.join('; ') : 'Todas'; }
 function opLojas(sel){
   var o = '<option value="Todas">Todas as lojas</option>';
   D.lojas.forEach(function(l){ o += '<option' + (l.loja === sel ? ' selected' : '') + '>' + esc(l.loja) + '</option>'; });
@@ -180,7 +191,7 @@ function render(){
     return '<tr><td><b>' + esc(l.loja) + '</b><br><small>' + esc(l.horario) + '</small></td><td>' + esc(l.endereco) + '</td><td>' + esc(l.telefone) + '</td><td>' + (Number(l.latitude) && Number(l.longitude) ? 'OK' : '<span class="tag off">Sem localização</span>') + '</td><td>' + (l.ativo !== false ? '<span class="tag">No app</span>' : '<span class="tag off">Oculta</span>') + '</td><td><button class="bt sec peq" onclick="editarLoja(' + l.id + ')">Editar</button> <button class="bt peq" onclick="excluir(\'loja\',' + l.id + ')">Excluir</button></td></tr>';
   }).join('') + '</table>' : '<p class="dica">Nenhuma loja ainda.</p>';
   $('listaAnuncios').innerHTML = tabAds(true);
-  if (!$('fo-oferta_id').value) $('fo-loja').innerHTML = opLojas('Todas');
+  if (!$('fo-oferta_id').value) $('fo-loja').innerHTML = ckLojas('Todas');
   if (!$('fa-anuncio_id').value) $('fa-loja').innerHTML = opLojas('Todas');
 }
 function tabAds(acoes){
@@ -204,17 +215,17 @@ function excluir(tipo, id){
   api({ acao: 'excluir', tipo: tipo, id: id }).then(function(){ aviso('Excluído.'); carregar(); }).catch(function(e){ aviso('Erro: ' + e.message); });
 }
 function salvarOferta(){
-  var r = pega('fo-', CO); r.loja = $('fo-loja').value; r.ativo = $('fo-ativo').value === 'true'; r.enviar_aviso = $('fo-enviar_aviso').value;
+  var r = pega('fo-', CO); r.loja = lerLojas(); r.ativo = $('fo-ativo').value === 'true'; r.enviar_aviso = $('fo-enviar_aviso').value;
   if (!r.produto || !r.preco) { aviso('Preencha produto e preço.'); return; }
   salvar('oferta', r, limparOferta, FOTO);
 }
 function editarOferta(id){
   var o = D.ofertas.filter(function(x){ return x.id === id; })[0]; if (!o) return;
-  poe('fo-', o, CO); $('fo-loja').innerHTML = opLojas(o.loja || 'Todas'); $('fo-ativo').value = String(o.ativo !== false); $('fo-enviar_aviso').value = 'Não';
+  poe('fo-', o, CO); $('fo-loja').innerHTML = ckLojas(o.loja || 'Todas'); $('fo-ativo').value = String(o.ativo !== false); $('fo-enviar_aviso').value = 'Não';
   FOTO = ''; $('fo-arquivo').value = ''; $('fo-previa').innerHTML = o.imagem_url ? '<img src="' + esc(o.imagem_url) + '" style="max-width:100%;max-height:160px;border-radius:8px;margin:6px 0">' : '';
   $('fo-titulo').textContent = 'Editar oferta'; window.scrollTo(0, 0);
 }
-function limparOferta(){ FOTO = ''; $('fo-arquivo').value = ''; $('fo-previa').innerHTML = ''; poe('fo-', {}, CO); $('fo-ativo').value = 'true'; $('fo-enviar_aviso').value = 'Não'; $('fo-loja').innerHTML = opLojas('Todas'); $('fo-titulo').textContent = 'Nova oferta'; }
+function limparOferta(){ FOTO = ''; $('fo-arquivo').value = ''; $('fo-previa').innerHTML = ''; poe('fo-', {}, CO); $('fo-ativo').value = 'true'; $('fo-enviar_aviso').value = 'Não'; $('fo-loja').innerHTML = ckLojas('Todas'); $('fo-titulo').textContent = 'Nova oferta'; }
 function salvarLoja(){
   var r = pega('fl-', CL); r.loja_original = $('fl-loja_original').value; r.ativo = $('fl-ativo').value === 'true';
   if (!r.loja || !r.endereco || !r.latitude || !r.longitude) { aviso('Preencha nome, endereço, latitude e longitude.'); return; }
