@@ -16,6 +16,18 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f4f4f4;color:#222;padding-bottom:70px}
 header{background:linear-gradient(135deg,#050b1f,#0b2a6f);color:#f2c94c;border-bottom:3px solid #d4a017;padding:16px;position:sticky;top:0;z-index:5}
+#inst{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,11,31,.96);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.icard{background:#fff;border-radius:18px;max-width:420px;width:100%;overflow:hidden;border:3px solid #d4a017;margin:auto}
+.icard img{display:block;width:90px;height:90px;margin:18px auto 0;border-radius:20px}
+.ibody{padding:14px 18px 18px;color:#1a1a1a;font-size:15px}
+.ibody h2{color:#0b2a6f;font-size:20px;text-align:center;margin-bottom:10px}
+.ibody p{margin:8px 0}
+.ibody ol{padding-left:22px;margin:10px 0}
+.ibody li{margin:9px 0;line-height:1.35}
+.ibt{display:block;width:100%;background:#0b2a6f;color:#f2c94c;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;margin:10px 0}
+.iok{text-align:center;color:#1b8a3a;font-weight:600}
+.iou{font-size:13px;color:#666}
+.ifechar{display:block;width:100%;background:none;border:0;color:#0b2a6f;text-decoration:underline;font-size:14px;margin-top:6px;padding:8px}
 header h1{font-size:20px}
 .topo{display:flex;align-items:center;gap:10px}
 .topo img{width:46px;height:46px;border-radius:10px;flex-shrink:0}
@@ -255,6 +267,37 @@ async function desativarPush(){
   await OS.User.PushSubscription.optOut();
   msg('Feito. Você não vai mais receber avisos.');
 }
+var PROMPT = null;
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); PROMPT = e; var b = document.getElementById('btInst'); if (b) b.style.display = 'block'; });
+window.addEventListener('appinstalled', function(){ var d = document.getElementById('inst'); if (d) d.remove(); });
+function fecharInst(){ try { sessionStorage.setItem('instOk', '1'); } catch (e) {} var d = document.getElementById('inst'); if (d) d.remove(); }
+async function instalarAndroid(){ if (!PROMPT) return; PROMPT.prompt(); var r = await PROMPT.userChoice; PROMPT = null; if (r && r.outcome === 'accepted') fecharInst(); }
+function copiarLink(){ var u = location.origin + location.pathname; var c = document.getElementById('cpOk'); if (navigator.clipboard) { navigator.clipboard.writeText(u).then(function(){ if (c) c.textContent = 'Link copiado! Agora cole no navegador.'; }, function(){ if (c) c.textContent = u; }); } else if (c) { c.textContent = u; } }
+function mostrarInstalacao(){
+  if (instalado()) return;
+  try { if (sessionStorage.getItem('instOk')) return; } catch (e) {}
+  var ua = navigator.userAgent;
+  var ios = ehIOS() || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var and = /Android/i.test(ua);
+  if (!ios && !and) return;
+  var inApp = /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line[/]/i.test(ua);
+  var fim = '<li>Abra o app pelo ícone <b>Albuquerque</b> e, na aba <b>Avisos</b>, toque em <b>Ativar notificações</b>.</li>';
+  var h;
+  if (ios && (inApp || /CriOS|FxiOS|EdgiOS/.test(ua))) {
+    h = '<h2>Abra no Safari</h2><p>Para instalar o app no iPhone, este link precisa ser aberto no <b>Safari</b>.</p><ol><li>Toque em <b>Copiar link</b> aqui embaixo.</li><li>Abra o <b>Safari</b>, cole o link na barra de endereço e abra.</li><li>Siga as instruções que vão aparecer.</li></ol><button class=ibt onclick=copiarLink()>Copiar link</button><p id=cpOk class=iok></p>';
+  } else if (ios) {
+    h = '<h2>Instale o app no seu iPhone</h2><ol><li>Toque no botão <b>Compartilhar</b> do Safari (o quadrado com uma seta para cima).</li><li>Role a lista e toque em <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>, no canto de cima.</li>' + fim + '</ol>';
+  } else if (inApp) {
+    h = '<h2>Abra no Chrome</h2><p>Para instalar o app, este link precisa ser aberto no <b>Chrome</b>.</p><ol><li>Toque nos <b>3 pontinhos</b> no canto de cima.</li><li>Toque em <b>Abrir no navegador</b> ou <b>Abrir no Chrome</b>.</li><li>Siga as instruções que vão aparecer.</li></ol><button class=ibt onclick=copiarLink()>Copiar link</button><p id=cpOk class=iok></p>';
+  } else {
+    h = '<h2>Instale o app no seu Android</h2><button id=btInst class=ibt onclick=instalarAndroid()>Instalar app</button><p class=iou>Se o botão não aparecer, faça assim:</p><ol><li>Toque nos <b>3 pontinhos</b> no canto de cima do Chrome.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme em <b>Instalar</b>.</li>' + fim + '</ol>';
+  }
+  var d = document.createElement('div'); d.id = 'inst';
+  d.innerHTML = '<div class=icard><img src=logo-app.jpg><div class=ibody>' + h + '<button class=ifechar onclick=fecharInst()>Agora não, ver as ofertas</button></div></div>';
+  document.body.appendChild(d);
+  var b = document.getElementById('btInst'); if (b) b.style.display = PROMPT ? 'block' : 'none';
+}
+mostrarInstalacao();
 carregar(); localizar();
 setInterval(carregar, 300000);
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) carregar(); });
