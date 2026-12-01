@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#d62828">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Albuquerque">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.svg">
+<link rel="apple-touch-icon" href="icone.svg">
+<title>Albuquerque - Ofertas</title>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f4f4f4;color:#222;padding-bottom:70px}
+header{background:#d62828;color:#fff;padding:16px;position:sticky;top:0;z-index:5}
+header h1{font-size:20px}
+header small{opacity:.85;font-size:12px}
+.sel{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:0;font-size:15px}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd;z-index:5}
+.tab{flex:1;padding:14px 4px;text-align:center;font-weight:600;color:#777;border:0;background:none;font-size:14px}
+.tab.on{color:#d62828;border-top:3px solid #d62828}
+main{padding:12px}
+.card{display:flex;background:#fff;border-radius:14px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card img,.semimg{width:110px;height:110px;object-fit:cover;flex-shrink:0;background:#ffd60a}
+.semimg{display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:#d62828}
+.info{padding:10px 12px;flex:1}
+.prod{font-weight:700;font-size:16px}
+.prod small{font-weight:400;color:#777;font-size:13px}
+.desc{color:#555;font-size:13px;margin-top:3px}
+.de{color:#999;text-decoration:line-through;font-size:13px;margin-top:4px}
+.por{color:#d62828;font-weight:800;font-size:24px}
+.meta{color:#777;font-size:12px;margin-top:2px}
+.loja{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tag{display:inline-block;background:#ffd60a;color:#222;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;margin-bottom:6px}
+.bts{margin-top:10px;display:flex;gap:8px}
+.bt{flex:1;text-align:center;background:#d62828;color:#fff;text-decoration:none;padding:10px;border-radius:10px;font-weight:600;border:0;font-size:15px}
+.bt.sec{background:#eee;color:#222}
+.vazio,.aviso{text-align:center;color:#777;padding:20px 10px}
+.aviso{padding:8px;font-size:13px}
+.box{background:#fff;border-radius:14px;padding:16px}
+.box h2{font-size:18px;margin-bottom:6px}
+.box p{color:#555;font-size:14px;margin-bottom:12px}
+.box select{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:15px;margin-bottom:10px}
+.ios{background:#fff8d6;border-radius:10px;padding:12px;font-size:14px;color:#444;margin-bottom:12px;display:none}
+#avMsg{margin-top:10px;font-size:14px;color:#d62828;text-align:center}
+.link{display:block;margin-top:14px;text-align:center;color:#777;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>Supermercado Albuquerque</h1>
+<small id="atual">Carregando ofertas...</small>
+<select id="selLoja" class="sel" onchange="trocarLoja(this.value)"><option value="">Todas as lojas</option></select>
+</header>
+<main>
+<section id="p-ofertas"><div id="listaOfertas"><p class="vazio">Carregando...</p></div></section>
+<section id="p-lojas" style="display:none"><div id="listaLojas"></div></section>
+<section id="p-avisos" style="display:none">
+<div class="box">
+<h2>Avisos de novas ofertas</h2>
+<p>Ative as notificações e avisamos no seu celular sempre que sair uma oferta nova.</p>
+<div id="iosDica" class="ios">No iPhone: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Abra o app pelo novo ícone e volte aqui para ativar.</div>
+<select id="avLoja" onchange="salvarLojaAviso()"><option value="">Todas as lojas</option></select>
+<button class="bt" style="width:100%" onclick="ativarPush()">Ativar notificações</button>
+<div id="avMsg"></div>
+<a class="link" href="#" onclick="desativarPush();return false">Não quero mais receber avisos</a>
+</div>
+</section>
+</main>
+<nav class="tabs">
+<button id="t-ofertas" class="tab on" onclick="aba('ofertas')">Ofertas do dia</button>
+<button id="t-lojas" class="tab" onclick="aba('lojas')">Lojas próximas</button>
+<button id="t-avisos" class="tab" onclick="aba('avisos')">Avisos</button>
+</nav>
+<script>
+var APP_ID = 'f346c071-c0d0-41c3-98c3-e556be76e4cc';
+var BASE = location.pathname.replace(/[^/]*$/, '');
+var st = { dados: null, pos: null, loja: localStorage.getItem('alb_loja') || '', lojaAviso: localStorage.getItem('alb_loja_aviso') || '' };
+var OS = null;
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async function(o){
+  await o.init({ appId: APP_ID, serviceWorkerPath: BASE.slice(1) + 'OneSignalSDKWorker.js', serviceWorkerParam: { scope: BASE } });
+  OS = o; statusPush();
+});
+function ehIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent); }
+function instalado(){ return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+function hoje(){ var d = new Date(); var m = String(d.getMonth() + 1); var dd = String(d.getDate()); return d.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (dd.length < 2 ? '0' + dd : dd); }
+function dist(a, b, c, d){ var R = 6371, r = Math.PI / 180; var x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2); var h = x * x + Math.cos(a * r) * Math.cos(c * r) * y * y; return 2 * R * Math.asin(Math.sqrt(h)); }
+function temCoord(x){ return isFinite(x.lat) && isFinite(x.lng) && x.lat !== 0 && x.lng !== 0; }
+function km(v){ return v.toFixed(1).replace('.', ',') + ' km'; }
+function lojasOrdenadas(){
+  var l = (st.dados ? st.dados.lojas : []).slice();
+  if (st.pos) {
+    l.forEach(function(x){ x.km = temCoord(x) ? dist(st.pos.lat, st.pos.lng, x.lat, x.lng) : null; });
+    l.sort(function(a, b){ return (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km); });
+  }
+  return l;
+}
+function autoLoja(){
+  if (st.loja || !st.pos || !st.dados) return;
+  var l = lojasOrdenadas();
+  if (l.length && l[0].km != null) { st.loja = l[0].loja; localStorage.setItem('alb_loja', st.loja); }
+}
+function aba(n){
+  ['ofertas', 'lojas', 'avisos'].forEach(function(t){
+    document.getElementById('p-' + t).style.display = t === n ? 'block' : 'none';
+    document.getElementById('t-' + t).className = t === n ? 'tab on' : 'tab';
+  });
+  if (n === 'avisos') statusPush();
+  window.scrollTo(0, 0);
+}
+function opcoes(sel){
+  var o = '<option value="">Todas as lojas</option>';
+  lojasOrdenadas().forEach(function(x){ o += '<option value="' + esc(x.loja) + '"' + (x.loja === sel ? ' selected' : '') + '>' + esc(x.loja) + (x.km != null ? ' (' + km(x.km) + ')' : '') + '</option>'; });
+  return o;
+}
+function renderSelect(){
+  document.getElementById('selLoja').innerHTML = opcoes(st.loja);
+  document.getElementById('avLoja').innerHTML = opcoes(st.lojaAviso);
+}
+function renderOfertas(){
+  var box = document.getElementById('listaOfertas');
+  var h = hoje();
+  var lista = (st.dados ? st.dados.ofertas : []).filter(function(x){
+    var lj = String(x.loja || '').toLowerCase();
+    var valida = (!x.data_inicio || x.data_inicio <= h) && (!x.data_fim || x.data_fim >= h);
+    return valida && (!st.loja || !lj || lj === 'todas' || lj === st.loja.toLowerCase());
+  });
+  if (!lista.length) { box.innerHTML = '<p class="vazio">Nenhuma oferta hoje para esta loja. Volte mais tarde!</p>'; return; }
+  box.innerHTML = lista.map(function(x){
+    var lj = String(x.loja || '').toLowerCase();
+    return '<div class="card">' + (x.imagem_url ? '<img src="' + esc(x.imagem_url) + '" alt="">' : '<div class="semimg">%</div>') +
+      '<div class="info"><div class="prod">' + esc(x.produto) + '</div>' +
+      (x.descricao ? '<div class="desc">' + esc(x.descricao) + '</div>' : '') +
+      (x.preco_antigo ? '<div class="de">De R$ ' + esc(x.preco_antigo) + '</div>' : '') +
+      '<div class="por">R$ ' + esc(x.preco) + '</div>' +
+      '<div class="meta">' + (!lj || lj === 'todas' ? 'Todas as lojas' : 'Loja ' + esc(x.loja)) + (x.data_fim ? ' - válida até ' + esc(x.data_fim.split('-').reverse().join('/')) : '') + '</div></div></div>';
+  }).join('');
+}
+function renderLojas(){
+  var l = lojasOrdenadas();
+  var box = document.getElementById('listaLojas');
+  if (!l.length) { box.innerHTML = '<p class="vazio">Nenhuma loja cadastrada ainda.</p>'; return; }
+  box.innerHTML = (st.pos ? '' : '<p class="aviso">Permita a localização para ver primeiro as lojas mais próximas de você.</p>') + l.map(function(x, i){
+    var tel = String(x.telefone || '').replace(/[^0-9]/g, '');
+    return '<div class="loja">' + (st.pos && i === 0 && x.km != null ? '<span class="tag">Mais próxima de você</span>' : '') +
+      '<div class="prod">' + esc(x.loja) + (x.km != null ? ' <small>' + km(x.km) + '</small>' : '') + '</div>' +
+      '<div class="desc">' + esc(x.endereco) + '</div>' +
+      (x.horario ? '<div class="desc">Horário: ' + esc(x.horario) + '</div>' : '') +
+      (x.telefone ? '<div class="desc">Telefone: ' + esc(x.telefone) + '</div>' : '') +
+      '<div class="bts">' + (temCoord(x) ? '<a class="bt" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=' + x.lat + ',' + x.lng + '">Como chegar</a>' : '') +
+      (tel ? '<a class="bt sec" href="tel:' + tel + '">Ligar</a>' : '') + '</div></div>';
+  }).join('');
+}
+function render(){
+  renderSelect(); renderOfertas(); renderLojas();
+  document.getElementById('atual').textContent = st.dados && st.dados.atualizado_em ? 'Ofertas atualizadas em ' + st.dados.atualizado_em : '';
+}
+function carregar(){
+  fetch('dados.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+    st.dados = { ofertas: d.ofertas || [], lojas: d.lojas || [], atualizado_em: d.atualizado_em || '' };
+    autoLoja(); render();
+  }).catch(function(){ document.getElementById('atual').textContent = 'Sem conexão. Tentando de novo...'; });
+}
+function localizar(){
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(function(p){
+    st.pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+    autoLoja(); if (st.dados) render();
+  }, function(){}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+}
+function trocarLoja(v){ st.loja = v; localStorage.setItem('alb_loja', v); render(); }
+function msg(t){ document.getElementById('avMsg').textContent = t; }
+function statusPush(){
+  document.getElementById('iosDica').style.display = ehIOS() && !instalado() ? 'block' : 'none';
+  if (!OS) return;
+  if (OS.User.PushSubscription.optedIn) msg('Notificações ativadas. ' + (st.lojaAviso ? 'Loja: ' + st.lojaAviso : 'Todas as lojas') + '.');
+}
+function salvarLojaAviso(){
+  st.lojaAviso = document.getElementById('avLoja').value;
+  localStorage.setItem('alb_loja_aviso', st.lojaAviso);
+  if (OS && OS.User.PushSubscription.optedIn) {
+    if (st.lojaAviso) OS.User.addTag('loja', st.lojaAviso); else OS.User.removeTag('loja');
+    statusPush();
+  }
+}
+async function ativarPush(){
+  if (ehIOS() && !instalado()) { msg('Primeiro adicione o app à Tela de Início, como explicado acima.'); return; }
+  if (!OS) { msg('Carregando... tente de novo em alguns segundos.'); return; }
+  try {
+    await OS.Notifications.requestPermission();
+    await OS.User.PushSubscription.optIn();
+    if (!OS.Notifications.permission) { msg('As notificações estão bloqueadas. Libere nas configurações do navegador.'); return; }
+    salvarLojaAviso();
+    msg('Pronto! Você vai receber as novas ofertas no celular.');
+  } catch (e) { msg('Não foi possível ativar neste aparelho.'); }
+}
+async function desativarPush(){
+  if (!OS) return;
+  await OS.User.PushSubscription.optOut();
+  msg('Feito. Você não vai mais receber avisos.');
+}
+carregar(); localizar();
+setInterval(carregar, 300000);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) carregar(); });
+</script>
+</body>
+</html>
