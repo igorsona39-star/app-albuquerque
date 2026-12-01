@@ -200,9 +200,13 @@ async function ativarPush(){
     if (!OS.Notifications.permission) { msg('As notificações estão bloqueadas. Libere nas configurações do navegador.'); return; }
     salvarLojaAviso();
     var sid = null;
-    for (var i = 0; i < 10 && !sid; i++) { sid = OS.User.PushSubscription.id; if (!sid) await new Promise(function(r){ setTimeout(r, 1000); }); }
+    for (var i = 0; i < 30 && !sid; i++) { sid = OS.User.PushSubscription.id; if (!sid) await new Promise(function(r){ setTimeout(r, 1000); }); }
     if (sid) msg('Pronto! Você vai receber as novas ofertas no celular. (código ' + String(sid).slice(0, 8) + ')');
-    else msg('Permissão: ' + OS.Notifications.permission + ' | inscrito: ' + OS.User.PushSubscription.optedIn + ' | sem código do aparelho. Me envie este print.');
+    else {
+      var regs = [];
+      try { regs = (await navigator.serviceWorker.getRegistrations()).map(function(r){ return r.scope + ' ' + ((r.active && r.active.scriptURL) || 'sem script ativo'); }); } catch (e2) { regs = ['erro: ' + e2]; }
+      msg('Permissão: ' + OS.Notifications.permission + ' | inscrito: ' + OS.User.PushSubscription.optedIn + ' | token: ' + (OS.User.PushSubscription.token ? 'sim' : 'não') + ' | usuário: ' + (OS.User.onesignalId || 'nenhum') + ' | serviço: ' + (regs.join(' ; ') || 'nenhum') + '. Me envie este print.');
+    }
   } catch (e) { msg('Não foi possível ativar neste aparelho.'); }
 }
 async function desativarPush(){
