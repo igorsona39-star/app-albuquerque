@@ -53,7 +53,7 @@ main{padding:12px}
 .bts{margin-top:10px;display:flex;gap:8px}
 .bt{flex:1;text-align:center;background:#0b2a6f;color:#f2c94c;text-decoration:none;padding:10px;border-radius:10px;font-weight:600;border:0;font-size:15px}
 .bt.sec{background:#eee;color:#222}
-.vazio,.aviso{text-align:center;color:#777;padding:20px 10px}
+.busca{width:100%;padding:12px 14px;border:2px solid #d4a017;border-radius:12px;font-size:16px;margin-bottom:12px;background:#fff;color:#222}.vazio,.aviso{text-align:center;color:#777;padding:20px 10px}
 .aviso{padding:8px;font-size:13px}
 .box{background:#fff;border-radius:14px;padding:16px}
 .box h2{font-size:18px;margin-bottom:6px}
@@ -82,7 +82,7 @@ main{padding:12px}
 <select id="selLoja" class="sel" onchange="trocarLoja(this.value)"><option value="">Todas as lojas</option></select>
 </header>
 <main>
-<section id="p-ofertas"><div id="adsTopo"></div><div id="listaOfertas"><p class="vazio">Carregando...</p></div></section>
+<section id="p-ofertas"><div id="adsTopo"></div><input id=busca class=busca type=search autocomplete=off placeholder='Procurar produto (ex.: arroz, feijão)' oninput=buscar(this.value)><div id="listaOfertas"><p class="vazio">Carregando...</p></div></section>
 <section id="p-lojas" style="display:none"><div id="listaLojas"></div></section>
 <section id="p-avisos" style="display:none">
 <div class="box">
@@ -174,15 +174,15 @@ function renderAds(){
   }
   contarVistos(t.concat(usados));
 }
-function renderOfertas(){
+function semAc(v){ return String(v || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').trim(); } function combina(x){ var b = semAc(st.busca); if (!b) return true; var t = semAc((x.produto || '') + ' ' + (x.descricao || '')); return b.split(/ +/).every(function(p){ return t.indexOf(p) >= 0; }); } function buscar(v){ st.busca = v; renderOfertas(); if (!semAc(v)) renderAds(); } function renderOfertas(){
   var box = document.getElementById('listaOfertas');
   var h = hoje();
   var lista = (st.dados ? st.dados.ofertas : []).filter(function(x){
     var lj = String(x.loja || '').toLowerCase();
     var valida = (!x.data_inicio || x.data_inicio <= h) && (!x.data_fim || x.data_fim >= h);
-    return valida && (!st.loja || !lj || lj === 'todas' || lj === st.loja.toLowerCase());
+    return valida && combina(x) && (!st.loja || !lj || lj === 'todas' || lj === st.loja.toLowerCase());
   });
-  if (!lista.length) { box.innerHTML = '<p class="vazio">Nenhuma oferta hoje para esta loja. Volte mais tarde!</p>'; return; }
+  if (!lista.length && semAc(st.busca)) { box.innerHTML = '<p class=vazio>Nenhuma oferta encontrada para ' + esc(st.busca) + '. Tente outra palavra.</p>'; return; } if (!lista.length) { box.innerHTML = '<p class="vazio">Nenhuma oferta hoje para esta loja. Volte mais tarde!</p>'; return; }
   box.innerHTML = lista.map(function(x){
     var lj = String(x.loja || '').toLowerCase();
     return '<div class="card">' + (x.imagem_url ? '<img src="' + esc(x.imagem_url) + '" alt="">' : '<div class="semimg">%</div>') +
