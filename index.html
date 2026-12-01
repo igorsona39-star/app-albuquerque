@@ -51,6 +51,13 @@ main{padding:12px}
 .ad img{width:100%;display:block}
 .ad .adt{padding:8px 12px;font-weight:600;font-size:14px}
 .ad .adl{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:2px 6px;border-radius:8px}
+.car{margin-bottom:12px}
+.trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:14px}
+.trk::-webkit-scrollbar{display:none}
+.trk .ad{flex:0 0 100%;scroll-snap-align:center;margin-bottom:0}
+.dots{text-align:center;margin-top:6px}
+.dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin:0 3px}
+.dots span.on{background:#d62828}
 </style>
 </head>
 <body>
@@ -83,6 +90,7 @@ main{padding:12px}
 var APP_ID = 'f346c071-c0d0-41c3-98c3-e556be76e4cc';
 var EVT = 'https://albuquerque1905.app.n8n.cloud/webhook/albuquerque-anuncio';
 var VISTO = false;
+var CART = null;
 var BASE = location.pathname.replace(/[^/]*$/, '');
 var st = { dados: null, pos: null, loja: localStorage.getItem('alb_loja') || '', lojaAviso: localStorage.getItem('alb_loja_aviso') || '' };
 var OS = null;
@@ -137,9 +145,10 @@ function renderSelect(){
 function adsVal(pos){ var h = hoje(); return (st.dados && st.dados.anuncios ? st.dados.anuncios : []).filter(function(a){ var lj = String(a.loja || '').toLowerCase(); return (a.posicao || 'topo') === pos && (!a.data_inicio || a.data_inicio <= h) && (!a.data_fim || a.data_fim >= h) && (!st.loja || !lj || lj === 'todas' || lj === st.loja.toLowerCase()); }); }
 function adHtml(a){ return '<a class="ad" target="_blank" rel="noopener" href="' + EVT + '-clique?id=' + encodeURIComponent(a.id) + '"><span class="adl">Patrocinado</span>' + (a.imagem_url ? '<img src="' + esc(a.imagem_url) + '" alt="">' : '') + (a.titulo ? '<div class="adt">' + esc(a.titulo) + (a.anunciante ? ' <small style="color:#777;font-weight:400">' + esc(a.anunciante) + '</small>' : '') + '</div>' : '') + '</a>'; }
 function contarVistos(l){ if (VISTO || !l.length) return; VISTO = true; if (Math.random() >= 0.05) return; var ids = []; l.forEach(function(a){ if (ids.indexOf(a.id) < 0) ids.push(a.id); }); new Image().src = EVT + '-visto?n=20&ids=' + encodeURIComponent(ids.join(',')) + '&t=' + Date.now(); }
+function carrossel(t){ var box = document.getElementById('adsTopo'); if (CART) { clearInterval(CART); CART = null; } if (!t.length) { box.innerHTML = ''; return; } if (t.length === 1) { box.innerHTML = adHtml(t[0]); return; } box.innerHTML = '<div class=car><div class=trk id=trk>' + t.map(adHtml).join('') + '</div><div class=dots id=dots>' + t.map(function(a, i){ return '<span' + (i ? '' : ' class=on') + '></span>'; }).join('') + '</div></div>'; var trk = document.getElementById('trk'), dots = document.getElementById('dots').children, n = t.length, pausa = 0; function atual(){ return Math.round(trk.scrollLeft / (trk.clientWidth || 1)); } trk.addEventListener('scroll', function(){ var i = atual(); for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : ''; }, { passive: true }); trk.addEventListener('touchstart', function(){ pausa = Date.now(); }, { passive: true }); CART = setInterval(function(){ if (document.hidden || Date.now() - pausa < 6000) return; var i = (atual() + 1) % n; trk.scrollTo({ left: i * trk.clientWidth, behavior: 'smooth' }); }, 4000); }
 function renderAds(){
   var t = adsVal('topo'), m = adsVal('entre_ofertas');
-  document.getElementById('adsTopo').innerHTML = t.map(adHtml).join('');
+  carrossel(t);
   var lista = document.getElementById('listaOfertas');
   var cards = lista.querySelectorAll('.card');
   var usados = [];
