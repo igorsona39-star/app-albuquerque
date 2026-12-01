@@ -81,9 +81,12 @@ var BASE = location.pathname.replace(/[^/]*$/, '');
 var st = { dados: null, pos: null, loja: localStorage.getItem('alb_loja') || '', lojaAviso: localStorage.getItem('alb_loja_aviso') || '' };
 var OS = null;
 window.OneSignalDeferred = window.OneSignalDeferred || [];
+var OSERR = '';
 OneSignalDeferred.push(async function(o){
-  await o.init({ appId: APP_ID, serviceWorkerPath: BASE.slice(1) + 'OneSignalSDKWorker.js', serviceWorkerParam: { scope: BASE } });
-  OS = o; statusPush();
+  try {
+    await o.init({ appId: APP_ID, serviceWorkerPath: BASE.slice(1) + 'OneSignalSDKWorker.js', serviceWorkerParam: { scope: BASE } });
+    OS = o; statusPush();
+  } catch (e) { OSERR = String((e && e.message) || e); }
 });
 function ehIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent); }
 function instalado(){ return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
@@ -190,7 +193,7 @@ function salvarLojaAviso(){
 }
 async function ativarPush(){
   if (ehIOS() && !instalado()) { msg('Primeiro adicione o app à Tela de Início, como explicado acima.'); return; }
-  if (!OS) { msg('Carregando... tente de novo em alguns segundos.'); return; }
+  if (!OS) { msg(OSERR ? 'Erro ao ativar: ' + OSERR : (window.OneSignal ? 'Carregando... tente de novo em alguns segundos.' : 'O serviço de notificações não carregou. Abra o link no Chrome ou Safari, fora do WhatsApp/Instagram.')); return; }
   try {
     await OS.Notifications.requestPermission();
     await OS.User.PushSubscription.optIn();
