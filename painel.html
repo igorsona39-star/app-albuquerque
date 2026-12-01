@@ -104,7 +104,9 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <input type="hidden" id="fa-anuncio_id"><input type="hidden" id="fa-criado_em">
 <label>Anunciante *<input id="fa-anunciante" placeholder="Ex.: Coca-Cola"></label>
 <label>Título<input id="fa-titulo_txt" placeholder="Texto abaixo da imagem"></label>
-<label>Link da imagem (banner)<input id="fa-imagem_url" placeholder="https://..."></label>
+<label>Carregar banner (foto do computador ou celular)<input id="fa-arquivo" type="file" accept="image/*" onchange="lerBanner(this)"></label>
+<label>Ou cole o link da imagem<input id="fa-imagem_url" placeholder="https://..."></label>
+<div id="fa-previa"></div>
 <label>Link ao tocar<input id="fa-link" placeholder="https://site-do-anunciante"></label>
 <label>Onde aparece<select id="fa-posicao"><option value="topo">Topo das ofertas</option><option value="entre_ofertas">Entre as ofertas</option></select></label>
 <label>Loja<select id="fa-loja"></select></label>
@@ -113,7 +115,7 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <label>Situação<select id="fa-ativo"><option value="true">Ativo</option><option value="false">Pausado</option></select></label>
 </div>
 <div class="acoes"><button class="bt" onclick="salvarAnuncio()">Salvar anúncio</button><button class="bt sec" onclick="limparAnuncio()">Limpar</button></div>
-<p class="dica">Banner recomendado: 1200 x 400 pixels. Precisa de imagem ou título.</p>
+<p class="dica">Banner recomendado: 1200 x 400 pixels (JPG ou PNG). A imagem é reduzida automaticamente. Precisa de imagem ou título.</p>
 </div>
 <div class="box"><h2>Anúncios</h2><div class="scroll" id="listaAnuncios"></div></div>
 </section>
@@ -191,9 +193,9 @@ function poe(p, obj, campos){ campos.forEach(function(c){ $(p + c).value = obj[c
 var CO = ['oferta_id', 'criado_em', 'produto', 'preco', 'preco_antigo', 'descricao', 'imagem_url', 'data_inicio', 'data_fim'];
 var CL = ['loja', 'endereco', 'telefone', 'horario', 'latitude', 'longitude'];
 var CA = ['anuncio_id', 'criado_em', 'anunciante', 'imagem_url', 'link', 'posicao', 'data_inicio', 'data_fim'];
-function salvar(tipo, reg, depois){
-  aviso('Salvando...');
-  return api({ acao: 'salvar', tipo: tipo, registro: reg }).then(function(){ aviso('Salvo! O app atualiza em cerca de 1 minuto.'); depois(); return carregar(); }).catch(function(e){ aviso('Erro: ' + e.message); });
+function salvar(tipo, reg, depois, banner){
+  aviso(banner ? 'Enviando imagem e salvando...' : 'Salvando...');
+  return api({ acao: 'salvar', tipo: tipo, registro: reg, banner: banner || '' }).then(function(){ aviso('Salvo! O app atualiza em cerca de 1 minuto.'); depois(); return carregar(); }).catch(function(e){ aviso('Erro: ' + e.message); });
 }
 function excluir(tipo, id){
   if (!confirm('Excluir de vez? Para só tirar do app, use Editar e mude a situação.')) return;
@@ -223,15 +225,41 @@ function editarLoja(id){
 function limparLoja(){ poe('fl-', {}, CL); $('fl-loja_original').value = ''; $('fl-ativo').value = 'true'; $('fl-titulo').textContent = 'Nova loja'; }
 function salvarAnuncio(){
   var r = pega('fa-', CA); r.titulo = $('fa-titulo_txt').value; r.loja = $('fa-loja').value; r.ativo = $('fa-ativo').value === 'true';
-  if (!r.anunciante || (!r.imagem_url && !r.titulo)) { aviso('Preencha o anunciante e a imagem ou o título.'); return; }
-  salvar('anuncio', r, limparAnuncio);
+  if (!r.anunciante || (!r.imagem_url && !r.titulo && !BANNER)) { aviso('Preencha o anunciante e a imagem ou o título.'); return; }
+  salvar('anuncio', r, limparAnuncio, BANNER);
 }
 function editarAnuncio(id){
   var a = D.anuncios.filter(function(x){ return x.id === id; })[0]; if (!a) return;
   poe('fa-', a, CA); $('fa-titulo_txt').value = a.titulo || ''; $('fa-posicao').value = a.posicao || 'topo'; $('fa-loja').innerHTML = opLojas(a.loja || 'Todas'); $('fa-ativo').value = String(a.ativo !== false);
+  BANNER = ''; $('fa-arquivo').value = ''; $('fa-previa').innerHTML = a.imagem_url ? '<img src="' + esc(a.imagem_url) + '" style="max-width:100%;max-height:160px;border-radius:8px;margin:6px 0">' : '';
   $('fa-titulo').textContent = 'Editar anúncio'; window.scrollTo(0, 0);
 }
-function limparAnuncio(){ poe('fa-', {}, CA); $('fa-titulo_txt').value = ''; $('fa-posicao').value = 'topo'; $('fa-ativo').value = 'true'; $('fa-loja').innerHTML = opLojas('Todas'); $('fa-titulo').textContent = 'Novo anúncio'; }
+var BANNER = '';
+function lerBanner(inp){
+  BANNER = ''; $('fa-previa').innerHTML = '';
+  var f = inp.files && inp.files[0]; if (!f) return;
+  if (!/^image\//.test(f.type)) { aviso('Escolha um arquivo de imagem.'); inp.value = ''; return; }
+  aviso('Preparando imagem...');
+  var rd = new FileReader();
+  rd.onload = function(){
+    var im = new Image();
+    im.onload = function(){
+      var w = im.width, h = im.height, max = 1200;
+      if (w > max) { h = Math.round(h * max / w); w = max; }
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+      var q = 0.85, u = c.toDataURL('image/jpeg', q);
+      while (u.length > 1400000 && q > 0.4) { q -= 0.15; u = c.toDataURL('image/jpeg', q); }
+      BANNER = u.split(',')[1];
+      $('fa-previa').innerHTML = '<img src="' + u + '" style="max-width:100%;max-height:160px;border-radius:8px;margin:6px 0">';
+      aviso('Imagem pronta. Clique em Salvar anúncio.');
+    };
+    im.onerror = function(){ aviso('Não consegui ler essa imagem. Tente JPG ou PNG.'); inp.value = ''; };
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+function limparAnuncio(){ BANNER = ''; $('fa-arquivo').value = ''; $('fa-previa').innerHTML = ''; poe('fa-', {}, CA); $('fa-titulo_txt').value = ''; $('fa-posicao').value = 'topo'; $('fa-ativo').value = 'true'; $('fa-loja').innerHTML = opLojas('Todas'); $('fa-titulo').textContent = 'Novo anúncio'; }
 if (sessionStorage.getItem('alb_painel')) carregar(true);
 </script>
 </body>
