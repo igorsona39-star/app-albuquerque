@@ -1,7 +1,7 @@
 {
   "name": "Supermercado Albuquerque",
   "short_name": "Albuquerque",
-  "start_url": ".",
+  "start_url": "./?v=1796134161431",
   "scope": ".",
   "display": "standalone",
   "background_color": "#ffffff",
