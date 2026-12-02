@@ -55,6 +55,7 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <button id="t-ofertas" onclick="aba('ofertas')">Ofertas</button>
 <button id="t-lojas" onclick="aba('lojas')">Lojas</button>
 <button id="t-anuncios" onclick="aba('anuncios')">Anúncios</button>
+<button id="t-alertas" onclick="aba('alertas')">Alertas</button>
 </nav>
 <main>
 <section id="p-resumo">
@@ -122,6 +123,19 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 </div>
 <div class="box"><h2>Anúncios</h2><div class="scroll" id="listaAnuncios"></div></div>
 </section>
+<section id="p-alertas" style="display:none">
+<div class="box"><h2>Enviar alerta aos clientes</h2>
+<div class="form">
+<label>Título *<input id="al-titulo" maxlength="60" placeholder="Ex.: Promoção relâmpago!"></label>
+<label>Mensagem *<textarea id="al-mensagem" maxlength="200" rows="3" placeholder="Ex.: Só hoje: carnes com até 30% de desconto em todas as lojas."></textarea></label>
+<label>Link ao tocar (opcional)<input id="al-link" placeholder="Deixe vazio para abrir o app"></label>
+<div class="lojasbox"><span>Quem recebe</span><div id="al-loja" class="lojasck"></div></div>
+</div>
+<div class="acoes"><button class="bt" id="al-botao" onclick="enviarAlerta()">Enviar alerta</button><button class="bt sec" onclick="limparAlerta()">Limpar</button></div>
+<p class="dica" id="al-dica">O alerta chega na hora em todos os celulares com notificação ativa. Depois de enviado, não dá para cancelar.</p>
+</div>
+<div class="box"><h2>Alertas enviados agora</h2><div id="al-hist"><p class="dica">Nenhum alerta enviado nesta sessão.</p></div></div>
+</section>
 </main>
 </div>
 <div id="msg"></div>
@@ -153,18 +167,19 @@ function carregar(login){
   });
 }
 function aba(t){
-  ['resumo', 'ofertas', 'lojas', 'anuncios'].forEach(function(x){ $('p-' + x).style.display = x === t ? 'block' : 'none'; $('t-' + x).className = x === t ? 'on' : ''; });
+  ['resumo', 'ofertas', 'lojas', 'anuncios', 'alertas'].forEach(function(x){ $('p-' + x).style.display = x === t ? 'block' : 'none'; $('t-' + x).className = x === t ? 'on' : ''; });
 }
 function ckLojas(sel){
   var p = String(sel || 'Todas').split(';').map(function(s){ return s.trim(); }).filter(Boolean);
   var todas = !p.length || p.indexOf('Todas') >= 0;
   var h = '<label class="ck"><input type="checkbox" class="ckt" onchange="ckTodas(this)"' + (todas ? ' checked' : '') + '> <b>Todas as lojas</b></label>';
-  D.lojas.forEach(function(l){ h += '<label class="ck"><input type="checkbox" class="ckl" value="' + esc(l.loja) + '" onchange="ckUma()"' + (!todas && p.indexOf(l.loja) >= 0 ? ' checked' : '') + '> ' + esc(l.loja) + '</label>'; });
+  D.lojas.forEach(function(l){ h += '<label class="ck"><input type="checkbox" class="ckl" value="' + esc(l.loja) + '" onchange="ckUma(this)"' + (!todas && p.indexOf(l.loja) >= 0 ? ' checked' : '') + '> ' + esc(l.loja) + '</label>'; });
   return h;
 }
-function ckTodas(c){ if (c.checked) document.querySelectorAll('#fo-loja .ckl').forEach(function(x){ x.checked = false; }); else if (!document.querySelectorAll('#fo-loja .ckl:checked').length) c.checked = true; }
-function ckUma(){ document.querySelector('#fo-loja .ckt').checked = !document.querySelectorAll('#fo-loja .ckl:checked').length; }
-function lerLojas(){ var s = []; document.querySelectorAll('#fo-loja .ckl:checked').forEach(function(x){ s.push(x.value); }); return s.length ? s.join('; ') : 'Todas'; }
+function ckBox(c){ return (c && c.closest && c.closest('.lojasck')) || $('fo-loja'); }
+function ckTodas(c){ var b = ckBox(c); if (c.checked) b.querySelectorAll('.ckl').forEach(function(x){ x.checked = false; }); else if (!b.querySelectorAll('.ckl:checked').length) c.checked = true; }
+function ckUma(c){ var b = ckBox(c); b.querySelector('.ckt').checked = !b.querySelectorAll('.ckl:checked').length; }
+function lerLojas(id){ var s = []; document.querySelectorAll('#' + (id || 'fo-loja') + ' .ckl:checked').forEach(function(x){ s.push(x.value); }); return s.length ? s.join('; ') : 'Todas'; }
 function opLojas(sel){
   var o = '<option value="Todas">Todas as lojas</option>';
   D.lojas.forEach(function(l){ o += '<option' + (l.loja === sel ? ' selected' : '') + '>' + esc(l.loja) + '</option>'; });
@@ -192,6 +207,8 @@ function render(){
   }).join('') + '</table>' : '<p class="dica">Nenhuma loja ainda.</p>';
   $('listaAnuncios').innerHTML = tabAds(true);
   if (!$('fo-oferta_id').value) $('fo-loja').innerHTML = ckLojas('Todas');
+  if (!$('al-loja').dataset.ok) { $('al-loja').innerHTML = ckLojas('Todas'); $('al-loja').dataset.ok = '1'; }
+  if (ap && ap.ativos != null) $('al-dica').textContent = 'O alerta chega na hora nos celulares com notificação ativa (' + n(ap.ativos) + ' hoje). Depois de enviado, não dá para cancelar.';
   if (!$('fa-anuncio_id').value) $('fa-loja').innerHTML = opLojas('Todas');
 }
 function tabAds(acoes){
@@ -275,6 +292,21 @@ function lerBanner(inp, pre){
   rd.readAsDataURL(f);
 }
 function limparAnuncio(){ BANNER = ''; $('fa-arquivo').value = ''; $('fa-previa').innerHTML = ''; poe('fa-', {}, CA); $('fa-titulo_txt').value = ''; $('fa-posicao').value = 'topo'; $('fa-ativo').value = 'true'; $('fa-loja').innerHTML = opLojas('Todas'); $('fa-titulo').textContent = 'Novo anúncio'; }
+var ALERTAS = [];
+function limparAlerta(){ $('al-titulo').value = ''; $('al-mensagem').value = ''; $('al-link').value = ''; $('al-loja').innerHTML = ckLojas('Todas'); }
+function enviarAlerta(){
+  var t = $('al-titulo').value.trim(), m = $('al-mensagem').value.trim(), l = $('al-link').value.trim(), lj = lerLojas('al-loja');
+  if (!t || !m) { aviso('Preencha título e mensagem.'); return; }
+  if (l && !/^https?:\/\//i.test(l)) { aviso('O link precisa começar com https://'); return; }
+  var quem = lj === 'Todas' ? 'TODOS os clientes' : 'clientes das lojas: ' + lj.split('; ').join(', ');
+  if (!confirm('Enviar agora para ' + quem + '?\n\n' + t + '\n' + m)) return;
+  var b = $('al-botao'); b.disabled = true; b.textContent = 'Enviando...';
+  api({ acao: 'alerta', alerta: { titulo: t, mensagem: m, link: l, loja: lj } }).then(function(){
+    ALERTAS.unshift({ hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), t: t, m: m, lj: lj });
+    $('al-hist').innerHTML = '<table><tr><th>Hora</th><th>Alerta</th><th>Para</th></tr>' + ALERTAS.map(function(a){ return '<tr><td>' + esc(a.hora) + '</td><td><b>' + esc(a.t) + '</b><br>' + esc(a.m) + '</td><td>' + esc(a.lj === 'Todas' ? 'Todas as lojas' : a.lj) + '</td></tr>'; }).join('') + '</table>';
+    aviso('Alerta enviado!'); limparAlerta();
+  }).catch(function(e){ aviso('Erro: ' + e.message); }).then(function(){ b.disabled = false; b.textContent = 'Enviar alerta'; });
+}
 if (sessionStorage.getItem('alb_painel')) carregar(true);
 </script>
 </body>
