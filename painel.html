@@ -56,6 +56,7 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <button id="t-lojas" onclick="aba('lojas')">Lojas</button>
 <button id="t-anuncios" onclick="aba('anuncios')">Anúncios</button>
 <button id="t-alertas" onclick="aba('alertas')">Alertas</button>
+<button id="t-clientes" onclick="aba('clientes')">Clientes</button>
 </nav>
 <main>
 <section id="p-resumo">
@@ -136,6 +137,16 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 </div>
 <div class="box"><h2>Alertas enviados agora</h2><div id="al-hist"><p class="dica">Nenhum alerta enviado nesta sessão.</p></div></div>
 </section>
+<section id="p-clientes" style="display:none">
+<div class="cards"><div class="num"><b id="cl-total">?</b><span>clientes cadastrados</span></div></div>
+<div class="box"><h2>Clientes cadastrados</h2>
+<div class="form"><label>Procurar por nome ou telefone<input id="cl-busca" placeholder="Ex.: Maria ou 11987" onkeydown="if(event.key==='Enter')buscarClientes()"></label></div>
+<div class="acoes"><button class="bt" onclick="buscarClientes()">Procurar</button><button class="bt sec" onclick="$('cl-busca').value='';buscarClientes()">Mostrar todos</button></div>
+<div class="scroll" id="cl-lista" style="margin-top:12px"><p class="dica">Carregando...</p></div>
+<div class="acoes" id="cl-mais" style="display:none"><button class="bt sec" onclick="buscarClientes(true)">Mostrar mais</button></div>
+<p class="dica">Apague o cadastro de quem esqueceu a senha. A pessoa pode se cadastrar de novo com o mesmo telefone. A senha dos clientes não aparece aqui.</p>
+</div>
+</section>
 </main>
 </div>
 <div id="msg"></div>
@@ -166,8 +177,35 @@ function carregar(login){
     aviso('Não foi possível entrar: ' + e.message);
   });
 }
+var CLI = { lista: [], total: null, limite: 100, carregado: false };
+function fone(t){ t = String(t || ''); var m = t.match(/^(\d{2})(\d{4,5})(\d{4})$/); return m ? '(' + m[1] + ') ' + m[2] + '-' + m[3] : t; }
+function dataHora(v){ if (!v) return ''; var d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+function buscarClientes(mais){
+  CLI.limite = mais ? CLI.limite + 100 : 100;
+  if (!mais) $('cl-lista').innerHTML = '<p class="dica">Carregando...</p>';
+  return api({ acao: 'clientes', busca: $('cl-busca').value.trim(), limite: CLI.limite }).then(function(j){
+    CLI.carregado = true; CLI.lista = j.clientes || []; CLI.total = j.total; renderClientes();
+  }).catch(function(e){ $('cl-lista').innerHTML = '<p class="dica">Não foi possível carregar: ' + esc(e.message) + '</p>'; });
+}
+function renderClientes(){
+  $('cl-total').textContent = CLI.total == null ? '?' : n(CLI.total);
+  if (!CLI.lista.length) { $('cl-lista').innerHTML = '<p class="dica">Nenhum cliente encontrado.</p>'; $('cl-mais').style.display = 'none'; return; }
+  $('cl-lista').innerHTML = '<table><tr><th>Nome</th><th>Telefone</th><th>Cadastro</th><th></th></tr>' + CLI.lista.map(function(c){
+    var tel = String(c.telefone || '');
+    return '<tr><td>' + esc(c.nome) + '</td><td><a href="https://wa.me/55' + esc(tel) + '" target="_blank" rel="noopener">' + esc(fone(tel)) + '</a></td><td>' + esc(dataHora(c.criado_em)) + '</td><td><button class="bt sec peq" onclick="apagarCliente(' + Number(c.id) + ')">Apagar</button></td></tr>';
+  }).join('') + '</table><p class="dica">Mostrando ' + CLI.lista.length + (CLI.total != null && !$('cl-busca').value.trim() ? ' de ' + n(CLI.total) : '') + '.</p>';
+  $('cl-mais').style.display = CLI.lista.length >= CLI.limite && CLI.limite < 2000 ? 'flex' : 'none';
+}
+function apagarCliente(id){
+  var c = CLI.lista.filter(function(x){ return Number(x.id) === id; })[0]; if (!c) return;
+  if (!confirm('Apagar o cadastro de ' + c.nome + ' (' + fone(c.telefone) + ')? A pessoa poderá se cadastrar de novo com o mesmo telefone.')) return;
+  api({ acao: 'apagar_cliente', id: id }).then(function(){
+    aviso('Cadastro apagado.'); CLI.lista = CLI.lista.filter(function(x){ return Number(x.id) !== id; }); if (CLI.total) CLI.total--; renderClientes();
+  }).catch(function(e){ aviso('Não foi possível apagar: ' + e.message); });
+}
 function aba(t){
-  ['resumo', 'ofertas', 'lojas', 'anuncios', 'alertas'].forEach(function(x){ $('p-' + x).style.display = x === t ? 'block' : 'none'; $('t-' + x).className = x === t ? 'on' : ''; });
+  ['resumo', 'ofertas', 'lojas', 'anuncios', 'alertas', 'clientes'].forEach(function(x){ $('p-' + x).style.display = x === t ? 'block' : 'none'; $('t-' + x).className = x === t ? 'on' : ''; });
+  if (t === 'clientes' && !CLI.carregado) buscarClientes();
 }
 function ckLojas(sel){
   var p = String(sel || 'Todas').split(';').map(function(s){ return s.trim(); }).filter(Boolean);
