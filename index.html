@@ -60,6 +60,14 @@ main{padding:12px}
 .box p{color:#555;font-size:14px;margin-bottom:12px}
 .box select{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:15px;margin-bottom:10px}
 .ios{background:#fff8d6;border-radius:10px;padding:12px;font-size:14px;color:#444;margin-bottom:12px;display:none}
+#cad{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,11,31,.97);z-index:45;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.cin{display:block;width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px;margin:7px 0;font-family:inherit}
+.ctab{display:flex;gap:6px;margin:10px 0}
+.ctab button{flex:1;padding:10px;border:0;border-radius:10px;background:#eee;font-weight:700;font-size:14px;color:#333}
+.ctab button.on{background:#0b2a6f;color:#f2c94c}
+.cerr{color:#c0392b;font-size:14px;min-height:18px;margin:4px 0}
+#conta{margin-top:16px;font-size:14px;color:#444;text-align:center}
+#conta button{background:none;border:0;color:#0b2a6f;text-decoration:underline;font-size:14px;margin-left:6px}
 #avMsg{margin-top:10px;font-size:14px;color:#0b2a6f;text-align:center}
 .link{display:block;margin-top:14px;text-align:center;color:#777;font-size:13px}
 .ad{display:block;margin-bottom:12px;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);background:#fff;text-decoration:none;color:#222;position:relative}
@@ -92,6 +100,7 @@ main{padding:12px}
 <select id="avLoja" onchange="salvarLojaAviso()"><option value="">Todas as lojas</option></select>
 <button class="bt" style="width:100%" onclick="ativarPush()">Ativar notificações</button>
 <div id="avMsg"></div>
+<div id="conta"></div>
 <a class="link" href="#" onclick="desativarPush();return false">Não quero mais receber avisos</a>
 </div>
 </section>
@@ -104,6 +113,47 @@ main{padding:12px}
 <script>
 var APP_ID = 'f346c071-c0d0-41c3-98c3-e556be76e4cc';
 var EVT = 'https://albuquerque1905.app.n8n.cloud/webhook/albuquerque-anuncio';
+var SUPA_URL = 'https://plpmyasxgsbonurbciwc.supabase.co';
+var SUPA_KEY = 'sb_publishable_E-lnZ0g4MUDERtjkl7EwZA_IqVP52GP';
+var CMODO = 'novo';
+function cliente(){ try { var c = JSON.parse(localStorage.getItem('alb_cliente') || 'null'); return c && c.telefone ? c : null; } catch (e) { return null; } }
+function mostrarConta(){ var b = document.getElementById('conta'); if (!b) return; var c = cliente(); b.innerHTML = c ? 'Conectado como <b>' + esc(c.nome) + '</b><button onclick=sairConta()>Sair da conta</button>' : ''; }
+function sairConta(){ if (!confirm('Sair da sua conta neste celular?')) return; try { localStorage.removeItem('alb_cliente'); } catch (e) {} mostrarConta(); mostrarCadastro(); }
+function mostrarCadastro(){
+  if (cliente() || document.getElementById('cad')) return;
+  var d = document.createElement('div'); d.id = 'cad';
+  d.innerHTML = '<div class=icard><img src=logo-app.jpg><div class=ibody><h2>Bem-vindo ao Albuquerque</h2><p style="text-align:center">Faça um cadastro rápido para ver as ofertas.</p>' +
+    '<div class=ctab><button id=cNovo class=on onclick=modoCad(0)>Criar conta</button><button id=cEntrar onclick=modoCad(1)>Já tenho conta</button></div>' +
+    '<input id=cNome class=cin placeholder="Seu nome" autocomplete=name maxlength=80>' +
+    '<input id=cTel class=cin type=tel inputmode=tel placeholder="Celular com DDD" autocomplete=tel maxlength=20>' +
+    '<input id=cSenha class=cin type=password placeholder="Senha (mínimo 4 letras ou números)" maxlength=60 onkeydown="if(event.key===\'Enter\')enviarCad()">' +
+    '<p id=cErr class=cerr></p><button id=cBt class=ibt onclick=enviarCad()>Criar conta</button>' +
+    '<p class=iou>Esqueceu a senha? Fale com o supermercado para apagar seu cadastro e crie de novo.</p></div></div>';
+  document.body.appendChild(d);
+}
+function modoCad(e){ CMODO = e ? 'entrar' : 'novo'; document.getElementById('cNovo').className = e ? '' : 'on'; document.getElementById('cEntrar').className = e ? 'on' : ''; document.getElementById('cNome').style.display = e ? 'none' : 'block'; document.getElementById('cBt').textContent = e ? 'Entrar' : 'Criar conta'; document.getElementById('cErr').textContent = ''; }
+async function enviarCad(){
+  var er = document.getElementById('cErr'), bt = document.getElementById('cBt');
+  var nome = document.getElementById('cNome').value.trim();
+  var tel = document.getElementById('cTel').value.replace(/\D/g, '');
+  var senha = document.getElementById('cSenha').value;
+  if (tel.length > 11 && tel.indexOf('55') === 0) tel = tel.slice(2);
+  if (CMODO === 'novo' && nome.length < 2) { er.textContent = 'Informe seu nome.'; return; }
+  if (tel.length < 10 || tel.length > 11) { er.textContent = 'Informe o celular com DDD. Ex.: 11 98765-4321'; return; }
+  if (senha.length < 4) { er.textContent = 'A senha precisa ter pelo menos 4 letras ou números.'; return; }
+  er.textContent = ''; bt.disabled = true; var tx = bt.textContent; bt.textContent = 'Aguarde...';
+  try {
+    var novo = CMODO === 'novo';
+    var r = await fetch(SUPA_URL + '/rest/v1/rpc/' + (novo ? 'cadastrar_cliente' : 'entrar_cliente'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY }, body: JSON.stringify(novo ? { p_nome: nome, p_telefone: tel, p_senha: senha } : { p_telefone: tel, p_senha: senha }) });
+    var j = await r.json().catch(function(){ return {}; });
+    if (!r.ok) { er.textContent = 'Não foi possível ' + (novo ? 'cadastrar' : 'entrar') + ' agora. Tente de novo em instantes.'; return; }
+    if (!j.ok) { er.textContent = j.erro || 'Não deu certo. Confira os dados.'; if (novo && /já tem cadastro/.test(j.erro || '')) modoCad(1); return; }
+    localStorage.setItem('alb_cliente', JSON.stringify({ nome: j.nome, telefone: j.telefone }));
+    var d = document.getElementById('cad'); if (d) d.remove();
+    mostrarConta(); pedirPush();
+  } catch (e) { er.textContent = 'Sem conexão com a internet. Tente de novo.'; }
+  finally { bt.disabled = false; bt.textContent = tx; }
+}
 var VISTO = false;
 var CART = null;
 var BASE = location.pathname.replace(/[^/]*$/, '');
@@ -301,7 +351,8 @@ function mostrarInstalacao(){
 function pedirPush(){ if (!instalado()) return; try { if (localStorage.getItem('alb_push_escolha')) return; } catch (e) {} var d = document.createElement('div'); d.id = 'pm'; d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,11,31,.96);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto'; d.innerHTML = '<div class=icard><img src=logo-app.jpg><div class=ibody><h2>Quer receber as ofertas no celular?</h2><p>Para continuar, escolha uma opção. Você pode mudar depois na aba <b>Avisos</b>.</p><button id=pmSim class=ibt onclick=escolherPush(true)>Sim, ativar notificações</button><p id=pmMsg class=iok></p><button class=ifechar onclick=escolherPush(false)>Não quero receber avisos</button></div></div>'; document.body.appendChild(d); }
 async function escolherPush(sim){ if (!sim) { try { localStorage.setItem('alb_push_escolha', 'nao'); } catch (e) {} var d0 = document.getElementById('pm'); if (d0) d0.remove(); return; } var b = document.getElementById('pmSim'); if (b) { b.disabled = true; b.textContent = 'Ativando...'; } await ativarPush(); if (b) { b.disabled = false; b.textContent = 'Sim, ativar notificações'; } if (OS && OS.User.PushSubscription.optedIn && OS.User.PushSubscription.id) { try { localStorage.setItem('alb_push_escolha', 'sim'); } catch (e) {} var pq = document.getElementById('pmMsg'); if (pq) pq.textContent = 'Pronto! Notificações ativadas.'; setTimeout(function(){ var d = document.getElementById('pm'); if (d) d.remove(); }, 1500); } }
 mostrarInstalacao();
-pedirPush();
+if (cliente()) pedirPush(); else mostrarCadastro();
+mostrarConta();
 carregar(); localizar();
 setInterval(carregar, 300000);
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) carregar(); });
