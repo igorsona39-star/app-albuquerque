@@ -35,7 +35,12 @@ header small{color:#fff}
 header small{opacity:.85;font-size:12px}
 .sel{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:0;font-size:15px}
 .tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd;z-index:5}
-.tab{flex:1;padding:14px 4px;text-align:center;font-weight:600;color:#777;border:0;background:none;font-size:14px}
+.tab{flex:1;padding:14px 2px;text-align:center;font-weight:600;color:#777;border:0;background:none;font-size:12px}
+.ad video,.vid video{width:100%;display:block;max-height:60vh;background:#000}
+.vid{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.vid b{display:block;padding:10px 12px;font-size:15px}
+.wa{background:#fff;border-radius:14px;padding:24px 18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.wa .bw{display:block;background:#25d366;color:#fff;text-decoration:none;font-weight:700;font-size:17px;padding:15px;border-radius:12px;margin-top:16px}
 .tab.on{color:#0b2a6f;border-top:3px solid #d4a017}
 main{padding:12px}
 .card{display:flex;background:#fff;border-radius:14px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -53,7 +58,8 @@ main{padding:12px}
 .bts{margin-top:10px;display:flex;gap:8px}
 .bt{flex:1;text-align:center;background:#0b2a6f;color:#f2c94c;text-decoration:none;padding:10px;border-radius:10px;font-weight:600;border:0;font-size:15px}
 .bt.sec{background:#eee;color:#222}
-.busca{width:100%;padding:12px 14px;border:2px solid #d4a017;border-radius:12px;font-size:16px;margin-bottom:12px;background:#fff;color:#222}.vazio,.aviso{text-align:center;color:#777;padding:20px 10px}
+.busca{width:100%;padding:12px 14px;border:2px solid #d4a017;border-radius:12px;font-size:16px;margin-bottom:12px;background:#fff;color:#222}.setores{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px;-webkit-overflow-scrolling:touch}.setores button{flex:0 0 auto;border:2px solid #d4a017;background:#fff;color:#0b2a6f;padding:7px 13px;border-radius:20px;font-size:14px;font-weight:600}.setores button.on{background:#0b2a6f;color:#f2c94c}.setores:empty{display:none}
+.vazio,.aviso{text-align:center;color:#777;padding:20px 10px}
 .aviso{padding:8px;font-size:13px}
 .box{background:#fff;border-radius:14px;padding:16px}
 .box h2{font-size:18px;margin-bottom:6px}
@@ -90,8 +96,10 @@ main{padding:12px}
 <select id="selLoja" class="sel" onchange="trocarLoja(this.value)"><option value="">Todas as lojas</option></select>
 </header>
 <main>
-<section id="p-ofertas"><div id="adsTopo"></div><input id=busca class=busca type=search autocomplete=off placeholder='Procurar produto (ex.: arroz, feijão)' oninput=buscar(this.value)><div id="listaOfertas"><p class="vazio">Carregando...</p></div></section>
+<section id="p-ofertas"><div id="adsTopo"></div><input id=busca class=busca type=search autocomplete=off placeholder='Procurar produto (ex.: arroz, feijão)' oninput=buscar(this.value)><div id=setores class=setores></div><div id="listaOfertas"><p class="vazio">Carregando...</p></div></section>
 <section id="p-lojas" style="display:none"><div id="listaLojas"></div></section>
+<section id="p-videos" style="display:none"><div id="listaVideos"></div></section>
+<section id="p-whats" style="display:none"><div class="wa"><h2>Canal de ofertas no WhatsApp</h2><p style="margin-top:8px;color:#555">Siga o nosso canal e receba as ofertas do Albuquerque direto no WhatsApp.</p><div id="waBotao"></div></div></section>
 <section id="p-avisos" style="display:none">
 <div class="box">
 <h2>Avisos de novas ofertas</h2>
@@ -106,8 +114,10 @@ main{padding:12px}
 </section>
 </main>
 <nav class="tabs">
-<button id="t-ofertas" class="tab on" onclick="aba('ofertas')">Ofertas do dia</button>
-<button id="t-lojas" class="tab" onclick="aba('lojas')">Lojas próximas</button>
+<button id="t-ofertas" class="tab on" onclick="aba('ofertas')">Ofertas</button>
+<button id="t-lojas" class="tab" onclick="aba('lojas')">Lojas</button>
+<button id="t-videos" class="tab" onclick="aba('videos')">Vídeos</button>
+<button id="t-whats" class="tab" onclick="aba('whats')">WhatsApp</button>
 <button id="t-avisos" class="tab" onclick="aba('avisos')">Avisos</button>
 </nav>
 <script>
@@ -192,11 +202,12 @@ function autoLoja(){
   if (l.length && l[0].km != null) { st.loja = l[0].loja; localStorage.setItem('alb_loja', st.loja); }
 }
 function aba(n){
-  ['ofertas', 'lojas', 'avisos'].forEach(function(t){
+  ['ofertas', 'lojas', 'videos', 'whats', 'avisos'].forEach(function(t){
     document.getElementById('p-' + t).style.display = t === n ? 'block' : 'none';
     document.getElementById('t-' + t).className = t === n ? 'tab on' : 'tab';
   });
   if (n === 'avisos') statusPush();
+  if (n !== 'videos' && n !== 'ofertas') pausarVideos();
   window.scrollTo(0, 0);
 }
 function opcoes(sel){
@@ -209,9 +220,12 @@ function renderSelect(){
   document.getElementById('avLoja').innerHTML = opcoes(st.lojaAviso);
 }
 function adsVal(pos){ var h = hoje(); return (st.dados && st.dados.anuncios ? st.dados.anuncios : []).filter(function(a){ var lj = String(a.loja || '').toLowerCase(); return (a.posicao || 'topo') === pos && (!a.data_inicio || a.data_inicio <= h) && (!a.data_fim || a.data_fim >= h) && vale(a.loja); }); }
-function adHtml(a){ return '<a class="ad" target="_blank" rel="noopener" href="' + EVT + '-clique?id=' + encodeURIComponent(a.id) + '"><span class="adl">Patrocinado</span>' + (a.imagem_url ? '<img src="' + esc(a.imagem_url) + '" alt="">' : '') + (a.titulo ? '<div class="adt">' + esc(a.titulo) + (a.anunciante ? ' <small style="color:#777;font-weight:400">' + esc(a.anunciante) + '</small>' : '') + '</div>' : '') + '</a>'; }
+function adHtml(a){ if (a.video_url) return '<div class="ad"><span class="adl">Vídeo</span><video src="' + esc(a.video_url) + '#t=0.1" controls playsinline preload="metadata"></video>' + (a.titulo ? '<div class="adt">' + esc(a.titulo) + '</div>' : '') + '</div>'; return '<a class="ad" target="_blank" rel="noopener" href="' + EVT + '-clique?id=' + encodeURIComponent(a.id) + '"><span class="adl">Patrocinado</span>' + (a.imagem_url ? '<img src="' + esc(a.imagem_url) + '" alt="">' : '') + (a.titulo ? '<div class="adt">' + esc(a.titulo) + (a.anunciante ? ' <small style="color:#777;font-weight:400">' + esc(a.anunciante) + '</small>' : '') + '</div>' : '') + '</a>'; }
 function contarVistos(l){ if (VISTO || !l.length) return; VISTO = true; if (Math.random() >= 0.05) return; var ids = []; l.forEach(function(a){ if (ids.indexOf(a.id) < 0) ids.push(a.id); }); new Image().src = EVT + '-visto?n=20&ids=' + encodeURIComponent(ids.join(',')) + '&t=' + Date.now(); }
-function carrossel(t){ var box = document.getElementById('adsTopo'); if (CART) { clearInterval(CART); CART = null; } if (!t.length) { box.innerHTML = ''; return; } if (t.length === 1) { box.innerHTML = adHtml(t[0]); return; } box.innerHTML = '<div class=car><div class=trk id=trk>' + t.map(adHtml).join('') + '</div><div class=dots id=dots>' + t.map(function(a, i){ return '<span' + (i ? '' : ' class=on') + '></span>'; }).join('') + '</div></div>'; var trk = document.getElementById('trk'), dots = document.getElementById('dots').children, n = t.length, pausa = 0; function atual(){ return Math.round(trk.scrollLeft / (trk.clientWidth || 1)); } trk.addEventListener('scroll', function(){ var i = atual(); for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : ''; }, { passive: true }); trk.addEventListener('touchstart', function(){ pausa = Date.now(); }, { passive: true }); CART = setInterval(function(){ if (document.hidden || Date.now() - pausa < 6000) return; var i = (atual() + 1) % n; trk.scrollTo({ left: i * trk.clientWidth, behavior: 'smooth' }); }, 4000); }
+function carrossel(t){ var box = document.getElementById('adsTopo'); if (CART) { clearInterval(CART); CART = null; } if (!t.length) { box.innerHTML = ''; return; } if (t.length === 1) { box.innerHTML = adHtml(t[0]); return; } box.innerHTML = '<div class=car><div class=trk id=trk>' + t.map(adHtml).join('') + '</div><div class=dots id=dots>' + t.map(function(a, i){ return '<span' + (i ? '' : ' class=on') + '></span>'; }).join('') + '</div></div>'; var trk = document.getElementById('trk'), dots = document.getElementById('dots').children, n = t.length, pausa = 0; function atual(){ return Math.round(trk.scrollLeft / (trk.clientWidth || 1)); } trk.addEventListener('scroll', function(){ var i = atual(); for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : ''; }, { passive: true }); trk.addEventListener('touchstart', function(){ pausa = Date.now(); }, { passive: true }); CART = setInterval(function(){ if (document.hidden || Date.now() - pausa < 6000) return; var vv = trk.querySelectorAll('video'); for (var q = 0; q < vv.length; q++) if (!vv[q].paused) return; var i = (atual() + 1) % n; trk.scrollTo({ left: i * trk.clientWidth, behavior: 'smooth' }); }, 4000); }
+function pausarVideos(){ var vv = document.querySelectorAll('video'); for (var q = 0; q < vv.length; q++) if (!vv[q].paused) vv[q].pause(); }
+function renderVideos(){ var h = hoje(); var l = (st.dados && st.dados.anuncios ? st.dados.anuncios : []).filter(function(a){ return a.video_url && (!a.data_inicio || a.data_inicio <= h) && (!a.data_fim || a.data_fim >= h) && vale(a.loja); }); document.getElementById('listaVideos').innerHTML = l.length ? l.map(function(a){ return '<div class="vid"><video src="' + esc(a.video_url) + '#t=0.1" controls playsinline preload="metadata"></video>' + (a.titulo ? '<b>' + esc(a.titulo) + '</b>' : '') + '</div>'; }).join('') : '<p class="vazio" style="text-align:center;color:#777;padding:30px 10px">Nenhum vídeo de oferta agora. Volte mais tarde!</p>'; }
+function renderWhats(){ var u = st.dados && st.dados.whatsapp; document.getElementById('waBotao').innerHTML = u ? '<a class="bw" href="' + esc(u) + '" target="_blank" rel="noopener">Entrar no canal de ofertas</a>' : '<p style="margin-top:16px;color:#777">Em breve.</p>'; }
 function renderAds(){
   var t = adsVal('topo'), m = adsVal('entre_ofertas');
   carrossel(t);
@@ -225,7 +239,8 @@ function renderAds(){
   }
   contarVistos(t.concat(usados));
 }
-function vale(v){ var p = String(v || '').toLowerCase().split(';').map(function(q){ return q.trim(); }).filter(Boolean); return !st.loja || !p.length || p.indexOf('todas') >= 0 || p.indexOf(st.loja.toLowerCase()) >= 0; } function semAc(v){ return String(v || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').trim(); } function combina(x){ var b = semAc(st.busca); if (!b) return true; var t = semAc((x.produto || '') + ' ' + (x.descricao || '')); return b.split(/ +/).every(function(p){ return t.indexOf(p) >= 0; }); } function buscar(v){ st.busca = v; renderOfertas(); if (!semAc(v)) renderAds(); } function renderOfertas(){
+function vale(v){ var p = String(v || '').toLowerCase().split(';').map(function(q){ return q.trim(); }).filter(Boolean); return !st.loja || !p.length || p.indexOf('todas') >= 0 || p.indexOf(st.loja.toLowerCase()) >= 0; } function semAc(v){ return String(v || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').trim(); } var SETORES = ['Básico', 'Bazar', 'Açougue', 'Bebidas', 'Biscoitos', 'Hortifruti', 'Padaria', 'Frios e Laticínios', 'Limpeza', 'Higiene e Beleza', 'Congelados', 'Pet']; function renderSetores(){ var h = hoje(), tem = {}; (st.dados ? st.dados.ofertas : []).forEach(function(x){ if (x.setor && vale(x.loja) && (!x.data_inicio || x.data_inicio <= h) && (!x.data_fim || x.data_fim >= h)) tem[x.setor] = 1; }); if (st.setor && !tem[st.setor]) st.setor = ''; var b = ''; SETORES.forEach(function(n, i){ if (tem[n]) b += '<button' + (st.setor === n ? ' class=on' : '') + ' onclick=setor(' + i + ')>' + esc(n) + '</button>'; }); document.getElementById('setores').innerHTML = b ? '<button' + (st.setor ? '' : ' class=on') + ' onclick=setor(-1)>Todos</button>' + b : ''; } function setor(i){ st.setor = i < 0 ? '' : SETORES[i]; renderOfertas(); if (!semAc(st.busca)) renderAds(); window.scrollTo(0, 0); } function combina(x){ if (st.setor && x.setor !== st.setor) return false; var b = semAc(st.busca); if (!b) return true; var t = semAc((x.produto || '') + ' ' + (x.descricao || '')); return b.split(/ +/).every(function(p){ return t.indexOf(p) >= 0; }); } function buscar(v){ st.busca = v; renderOfertas(); if (!semAc(v)) renderAds(); } function renderOfertas(){
+  renderSetores();
   var box = document.getElementById('listaOfertas');
   var h = hoje();
   var lista = (st.dados ? st.dados.ofertas : []).filter(function(x){
@@ -260,12 +275,12 @@ function renderLojas(){
   }).join('');
 }
 function render(){
-  renderSelect(); renderOfertas(); renderAds(); renderLojas();
+  renderSelect(); renderOfertas(); renderAds(); renderLojas(); renderVideos(); renderWhats();
   document.getElementById('atual').textContent = st.dados && st.dados.atualizado_em ? 'Ofertas atualizadas em ' + st.dados.atualizado_em : '';
 }
 function carregar(){
   fetch(RAW + '?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error('raw'); return r.json(); }).catch(function(){ return fetch('dados.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }); }).then(function(d){
-    st.dados = { ofertas: d.ofertas || [], lojas: d.lojas || [], anuncios: d.anuncios || [], atualizado_em: d.atualizado_em || '' };
+    st.dados = { ofertas: d.ofertas || [], lojas: d.lojas || [], anuncios: d.anuncios || [], whatsapp: d.whatsapp || '', atualizado_em: d.atualizado_em || '' };
     autoLoja(); render();
   }).catch(function(){ document.getElementById('atual').textContent = 'Sem conexão. Tentando de novo...'; });
 }
