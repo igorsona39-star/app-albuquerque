@@ -55,11 +55,17 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <button id="t-ofertas" onclick="aba('ofertas')">Ofertas</button>
 <button id="t-lojas" onclick="aba('lojas')">Lojas</button>
 <button id="t-anuncios" onclick="aba('anuncios')">Anúncios</button>
+<button id="t-videos" onclick="aba('videos')">Vídeos</button>
 <button id="t-alertas" onclick="aba('alertas')">Alertas</button>
 <button id="t-clientes" onclick="aba('clientes')">Clientes</button>
 </nav>
 <main>
 <section id="p-resumo">
+<div class="box"><h2>Canal de ofertas no WhatsApp</h2>
+<div class="form"><label>Link do canal (aparece na aba WhatsApp do app)<input id="wa-link" placeholder="https://whatsapp.com/channel/..."></label></div>
+<div class="acoes"><button class="bt" onclick="salvarWhats()">Salvar link</button></div>
+<p class="dica">No WhatsApp, abra o canal, toque no nome dele e em Compartilhar link. Deixe vazio para mostrar "em breve" no app.</p>
+</div>
 <div class="cards" id="numeros"></div>
 <div class="box"><h2>Anúncios</h2><div class="scroll" id="resumoAds"></div>
 <p class="dica">Visualizações são estimadas: o app conta 1 em cada 20 aberturas e multiplica por 20. Cliques são contados um a um.</p></div>
@@ -75,6 +81,7 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <label>Carregar foto (do computador ou celular)<input id="fo-arquivo" type="file" accept="image/*" onchange="lerBanner(this, 'fo-')"></label>
 <div id="fo-previa"></div>
 <label>Ou link da foto<input id="fo-imagem_url" placeholder="https://..."></label>
+<label>Setor *<select id="fo-setor"><option value="">Escolha o setor</option><option>Básico</option><option>Bazar</option><option>Açougue</option><option>Bebidas</option><option>Biscoitos</option><option>Hortifruti</option><option>Padaria</option><option>Frios e Laticínios</option><option>Limpeza</option><option>Higiene e Beleza</option><option>Congelados</option><option>Pet</option></select></label>
 <div class="lojasbox"><span>Lojas onde a oferta vale</span><div id="fo-loja" class="lojasck"></div></div>
 <label>Início<input id="fo-data_inicio" type="date"></label>
 <label>Fim<input id="fo-data_fim" type="date"></label>
@@ -123,6 +130,23 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <p class="dica">Banner recomendado: 1200 x 400 pixels (JPG ou PNG). A imagem é reduzida automaticamente. Precisa de imagem ou título.</p>
 </div>
 <div class="box"><h2>Anúncios</h2><div class="scroll" id="listaAnuncios"></div></div>
+</section>
+<section id="p-videos" style="display:none">
+<div class="box"><h2 id="fv-titulo">Novo vídeo</h2>
+<div class="form">
+<input type="hidden" id="fv-anuncio_id"><input type="hidden" id="fv-criado_em"><input type="hidden" id="fv-video_url">
+<label>Título *<input id="fv-titulo_txt" maxlength="80" placeholder="Ex.: Ofertas de carne do fim de semana"></label>
+<label>Carregar vídeo (MP4 ou MOV, até 10 MB)<input id="fv-arquivo" type="file" accept="video/mp4,video/quicktime,.mp4,.mov" onchange="lerVideo(this)"></label>
+<div id="fv-previa"></div>
+<label>Loja<select id="fv-loja"></select></label>
+<label>Início<input id="fv-data_inicio" type="date"></label>
+<label>Fim<input id="fv-data_fim" type="date"></label>
+<label>Situação<select id="fv-ativo"><option value="true">No app</option><option value="false">Pausado</option></select></label>
+</div>
+<div class="acoes"><button class="bt" id="fv-botao" onclick="salvarVideo()">Salvar vídeo</button><button class="bt sec" onclick="limparVideo()">Limpar</button></div>
+<p class="dica">Vídeos curtos (30 a 60 segundos) e até 10 MB. O vídeo aparece no topo das Ofertas, junto dos banners, e na aba Vídeos do app. Prefira MP4: alguns Android não tocam MOV.</p>
+</div>
+<div class="box"><h2>Vídeos</h2><div class="scroll" id="listaVideos"></div></div>
 </section>
 <section id="p-alertas" style="display:none">
 <div class="box"><h2>Enviar alerta aos clientes</h2>
@@ -204,7 +228,7 @@ function apagarCliente(id){
   }).catch(function(e){ aviso('Não foi possível apagar: ' + e.message); });
 }
 function aba(t){
-  ['resumo', 'ofertas', 'lojas', 'anuncios', 'alertas', 'clientes'].forEach(function(x){ $('p-' + x).style.display = x === t ? 'block' : 'none'; $('t-' + x).className = x === t ? 'on' : ''; });
+  ['resumo', 'ofertas', 'lojas', 'anuncios', 'videos', 'alertas', 'clientes'].forEach(function(x){ $('p-' + x).style.display = x === t ? 'block' : 'none'; $('t-' + x).className = x === t ? 'on' : ''; });
   if (t === 'clientes' && !CLI.carregado) buscarClientes();
 }
 function ckLojas(sel){
@@ -238,7 +262,7 @@ function render(){
     '<div class="num"><b>' + n(cli) + '</b><span>cliques em anúncios</span></div>';
   $('resumoAds').innerHTML = tabAds(false);
   $('listaOfertas').innerHTML = D.ofertas.length ? '<table><tr><th></th><th>Produto</th><th>Preço</th><th>Loja</th><th>Período</th><th>Situação</th><th></th></tr>' + D.ofertas.map(function(o){
-    return '<tr><td>' + (o.imagem_url ? '<img class="mini" src="' + esc(o.imagem_url) + '">' : '') + '</td><td><b>' + esc(o.produto) + '</b><br><small>' + esc(o.descricao) + '</small></td><td>' + (o.preco_antigo ? '<s>R$ ' + esc(o.preco_antigo) + '</s><br>' : '') + 'R$ ' + esc(o.preco) + '</td><td>' + esc(o.loja) + '</td><td>' + br(o.data_inicio) + (o.data_fim ? ' a ' + br(o.data_fim) : '') + '</td><td>' + (valida(o) ? '<span class="tag">No ar</span>' : '<span class="tag off">Fora do ar</span>') + '</td><td><button class="bt sec peq" onclick="editarOferta(' + o.id + ')">Editar</button> <button class="bt peq" onclick="excluir(\'oferta\',' + o.id + ')">Excluir</button></td></tr>';
+    return '<tr><td>' + (o.imagem_url ? '<img class="mini" src="' + esc(o.imagem_url) + '">' : '') + '</td><td><b>' + esc(o.produto) + '</b><br><small>' + (o.setor ? '<b>' + esc(o.setor) + '</b> · ' : '<b style=color:#c00>Sem setor</b> · ') + esc(o.descricao) + '</small></td><td>' + (o.preco_antigo ? '<s>R$ ' + esc(o.preco_antigo) + '</s><br>' : '') + 'R$ ' + esc(o.preco) + '</td><td>' + esc(o.loja) + '</td><td>' + br(o.data_inicio) + (o.data_fim ? ' a ' + br(o.data_fim) : '') + '</td><td>' + (valida(o) ? '<span class="tag">No ar</span>' : '<span class="tag off">Fora do ar</span>') + '</td><td><button class="bt sec peq" onclick="editarOferta(' + o.id + ')">Editar</button> <button class="bt peq" onclick="excluir(\'oferta\',' + o.id + ')">Excluir</button></td></tr>';
   }).join('') + '</table>' : '<p class="dica">Nenhuma oferta ainda.</p>';
   $('listaLojas').innerHTML = D.lojas.length ? '<table><tr><th>Loja</th><th>Endereço</th><th>Telefone</th><th>Localização</th><th>Situação</th><th></th></tr>' + D.lojas.map(function(l){
     return '<tr><td><b>' + esc(l.loja) + '</b><br><small>' + esc(l.horario) + '</small></td><td>' + esc(l.endereco) + '</td><td>' + esc(l.telefone) + '</td><td>' + (Number(l.latitude) && Number(l.longitude) ? 'OK' : '<span class="tag off">Sem localização</span>') + '</td><td>' + (l.ativo !== false ? '<span class="tag">No app</span>' : '<span class="tag off">Oculta</span>') + '</td><td><button class="bt sec peq" onclick="editarLoja(' + l.id + ')">Editar</button> <button class="bt peq" onclick="excluir(\'loja\',' + l.id + ')">Excluir</button></td></tr>';
@@ -248,17 +272,24 @@ function render(){
   if (!$('al-loja').dataset.ok) { $('al-loja').innerHTML = ckLojas('Todas'); $('al-loja').dataset.ok = '1'; }
   if (ap && ap.ativos != null) $('al-dica').textContent = 'O alerta chega na hora nos celulares com notificação ativa (' + n(ap.ativos) + ' hoje). Depois de enviado, não dá para cancelar.';
   if (!$('fa-anuncio_id').value) $('fa-loja').innerHTML = opLojas('Todas');
+  if (!$('fv-anuncio_id').value) $('fv-loja').innerHTML = opLojas('Todas');
+  if (document.activeElement !== $('wa-link')) $('wa-link').value = (D.config && D.config.whatsapp_canal) || '';
+  var vs = D.anuncios.filter(function(a){ return a.video_url; });
+  $('listaVideos').innerHTML = vs.length ? '<table><tr><th>Vídeo</th><th>Loja</th><th>Período</th><th>Cliques</th><th>Situação</th><th></th></tr>' + vs.map(function(a){
+    return '<tr><td><b>' + esc(a.titulo) + '</b><br><a href="' + esc(a.video_url) + '" target="_blank">ver vídeo</a></td><td>' + esc(a.loja || 'Todas') + '</td><td>' + br(a.data_inicio) + (a.data_fim ? ' a ' + br(a.data_fim) : '') + '</td><td>' + n(a.cliques) + '</td><td>' + (valida(a) ? '<span class="tag">No app</span>' : '<span class="tag off">Fora do app</span>') + '</td><td><button class="bt sec" onclick="editarVideo(' + a.id + ')">Editar</button> <button class="bt sec" onclick="excluir(\'anuncio\', ' + a.id + ')">Excluir</button></td></tr>';
+  }).join('') + '</table>' : '<p class="dica">Nenhum vídeo ainda.</p>';
 }
 function tabAds(acoes){
-  if (!D.anuncios.length) return '<p class="dica">Nenhum anúncio ainda.</p>';
-  return '<table><tr><th></th><th>Anunciante</th><th>Onde</th><th>Período</th><th>Visualizações*</th><th>Cliques</th><th>Taxa</th><th>Situação</th>' + (acoes ? '<th></th>' : '') + '</tr>' + D.anuncios.map(function(a){
+  var LA = D.anuncios.filter(function(a){ return !a.video_url; });
+  if (!LA.length) return '<p class="dica">Nenhum anúncio ainda.</p>';
+  return '<table><tr><th></th><th>Anunciante</th><th>Onde</th><th>Período</th><th>Visualizações*</th><th>Cliques</th><th>Taxa</th><th>Situação</th>' + (acoes ? '<th></th>' : '') + '</tr>' + LA.map(function(a){
     var v = Number(a.visualizacoes || 0), c = Number(a.cliques || 0);
     return '<tr><td>' + (a.imagem_url ? '<img class="mini" src="' + esc(a.imagem_url) + '">' : '') + '</td><td><b>' + esc(a.anunciante) + '</b><br><small>' + esc(a.titulo) + '</small></td><td>' + (a.posicao === 'entre_ofertas' ? 'Entre ofertas' : 'Topo') + '<br><small>' + esc(a.loja || 'Todas') + '</small></td><td>' + br(a.data_inicio) + (a.data_fim ? ' a ' + br(a.data_fim) : '') + '</td><td>' + n(v) + '</td><td>' + n(c) + '</td><td>' + (v ? (c / v * 100).toFixed(1).replace('.', ',') + '%' : '-') + '</td><td>' + (valida(a) ? '<span class="tag">No ar</span>' : '<span class="tag off">Fora do ar</span>') + '</td>' + (acoes ? '<td><button class="bt sec peq" onclick="editarAnuncio(' + a.id + ')">Editar</button> <button class="bt peq" onclick="excluir(\'anuncio\',' + a.id + ')">Excluir</button></td>' : '') + '</tr>';
   }).join('') + '</table>';
 }
 function pega(p, campos){ var r = {}; campos.forEach(function(c){ r[c] = $(p + c).value; }); return r; }
 function poe(p, obj, campos){ campos.forEach(function(c){ $(p + c).value = obj[c] == null ? '' : String(obj[c]); }); }
-var CO = ['oferta_id', 'criado_em', 'produto', 'preco', 'preco_antigo', 'descricao', 'imagem_url', 'data_inicio', 'data_fim'];
+var CO = ['oferta_id', 'criado_em', 'produto', 'preco', 'preco_antigo', 'descricao', 'imagem_url', 'data_inicio', 'data_fim', 'setor'];
 var CL = ['loja', 'endereco', 'telefone', 'horario', 'latitude', 'longitude'];
 var CA = ['anuncio_id', 'criado_em', 'anunciante', 'imagem_url', 'link', 'posicao', 'data_inicio', 'data_fim'];
 function salvar(tipo, reg, depois, banner){
@@ -272,6 +303,7 @@ function excluir(tipo, id){
 function salvarOferta(){
   var r = pega('fo-', CO); r.loja = lerLojas(); r.ativo = $('fo-ativo').value === 'true'; r.enviar_aviso = $('fo-enviar_aviso').value;
   if (!r.produto || !r.preco) { aviso('Preencha produto e preço.'); return; }
+  if (!r.setor) { aviso('Escolha o setor da oferta.'); return; }
   salvar('oferta', r, limparOferta, FOTO);
 }
 function editarOferta(id){
@@ -330,6 +362,45 @@ function lerBanner(inp, pre){
   rd.readAsDataURL(f);
 }
 function limparAnuncio(){ BANNER = ''; $('fa-arquivo').value = ''; $('fa-previa').innerHTML = ''; poe('fa-', {}, CA); $('fa-titulo_txt').value = ''; $('fa-posicao').value = 'topo'; $('fa-ativo').value = 'true'; $('fa-loja').innerHTML = opLojas('Todas'); $('fa-titulo').textContent = 'Novo anúncio'; }
+var VIDEO = '', VTIPO = '';
+function lerVideo(inp){
+  VIDEO = ''; VTIPO = ''; $('fv-previa').innerHTML = '';
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var tipo = f.type || (/\.mov$/i.test(f.name) ? 'video/quicktime' : 'video/mp4');
+  if (!/^video\/(mp4|quicktime)$/.test(tipo)) { aviso('Escolha um vídeo MP4 ou MOV.'); inp.value = ''; return; }
+  if (f.size > 10 * 1024 * 1024) { aviso('Vídeo grande demais (' + (f.size / 1048576).toFixed(1) + ' MB). O máximo é 10 MB.'); inp.value = ''; return; }
+  aviso('Preparando vídeo...');
+  var rd = new FileReader();
+  rd.onload = function(){
+    VIDEO = String(rd.result).split(',')[1]; VTIPO = tipo;
+    $('fv-previa').innerHTML = '<video src="' + URL.createObjectURL(f) + '" controls playsinline muted style="max-width:100%;max-height:220px;border-radius:8px;margin:6px 0"></video>';
+    aviso('Vídeo pronto. Clique em Salvar vídeo.');
+  };
+  rd.onerror = function(){ aviso('Não consegui ler esse vídeo.'); inp.value = ''; };
+  rd.readAsDataURL(f);
+}
+function salvarVideo(){
+  var r = { anuncio_id: $('fv-anuncio_id').value, criado_em: $('fv-criado_em').value, video_url: $('fv-video_url').value, titulo: $('fv-titulo_txt').value.trim(), loja: $('fv-loja').value, data_inicio: $('fv-data_inicio').value, data_fim: $('fv-data_fim').value, ativo: $('fv-ativo').value === 'true' };
+  if (!r.titulo) { aviso('Preencha o título do vídeo.'); return; }
+  if (!VIDEO && !r.video_url) { aviso('Carregue o vídeo.'); return; }
+  var b = $('fv-botao'); b.disabled = true; b.textContent = 'Enviando...';
+  aviso(VIDEO ? 'Enviando vídeo... pode levar até 1 minuto.' : 'Salvando...');
+  api({ acao: 'salvar', tipo: 'video', registro: r, video: VIDEO ? 'data:' + VTIPO + ';base64,' + VIDEO : '' }).then(function(){ aviso('Vídeo salvo! O app atualiza em cerca de 1 minuto.'); limparVideo(); return carregar(); }).catch(function(e){ aviso('Erro: ' + e.message); }).then(function(){ b.disabled = false; b.textContent = 'Salvar vídeo'; });
+}
+function editarVideo(id){
+  var a = D.anuncios.filter(function(x){ return x.id === id; })[0]; if (!a) return;
+  $('fv-anuncio_id').value = a.anuncio_id || ''; $('fv-criado_em').value = a.criado_em || ''; $('fv-video_url').value = a.video_url || ''; $('fv-titulo_txt').value = a.titulo || '';
+  $('fv-loja').innerHTML = opLojas(a.loja || 'Todas'); $('fv-data_inicio').value = a.data_inicio || ''; $('fv-data_fim').value = a.data_fim || ''; $('fv-ativo').value = String(a.ativo !== false);
+  VIDEO = ''; $('fv-arquivo').value = ''; $('fv-previa').innerHTML = '<video src="' + esc(a.video_url) + '#t=0.1" controls playsinline muted preload="metadata" style="max-width:100%;max-height:220px;border-radius:8px;margin:6px 0"></video>';
+  $('fv-titulo').textContent = 'Editar vídeo'; window.scrollTo(0, 0);
+}
+function limparVideo(){ VIDEO = ''; VTIPO = ''; ['fv-anuncio_id', 'fv-criado_em', 'fv-video_url', 'fv-titulo_txt', 'fv-data_inicio', 'fv-data_fim', 'fv-arquivo'].forEach(function(k){ $(k).value = ''; }); $('fv-previa').innerHTML = ''; $('fv-ativo').value = 'true'; $('fv-loja').innerHTML = opLojas('Todas'); $('fv-titulo').textContent = 'Novo vídeo'; }
+function salvarWhats(){
+  var l = $('wa-link').value.trim();
+  if (l && !/^https:\/\//i.test(l)) { aviso('O link precisa começar com https://'); return; }
+  aviso('Salvando...');
+  api({ acao: 'salvar_config', whatsapp_canal: l }).then(function(){ aviso('Link salvo! O app atualiza em cerca de 1 minuto.'); return carregar(); }).catch(function(e){ aviso('Erro: ' + e.message); });
+}
 var ALERTAS = [];
 function limparAlerta(){ $('al-titulo').value = ''; $('al-mensagem').value = ''; $('al-link').value = ''; $('al-loja').innerHTML = ckLojas('Todas'); }
 function enviarAlerta(){
