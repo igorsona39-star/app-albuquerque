@@ -67,6 +67,8 @@ th{color:#777;font-weight:600;font-size:12px;text-transform:uppercase}
 <p class="dica">No WhatsApp, abra o canal, toque no nome dele e em Compartilhar link. Deixe vazio para mostrar "em breve" no app.</p>
 </div>
 <div class="cards" id="numeros"></div>
+<div class="box"><h2>Notificações enviadas</h2><div class="scroll" id="resumoNot"></div>
+<p class="dica">Abriram = pessoas que tocaram na notificação. Mostra os últimos 50 envios, contados pelo OneSignal; os números podem levar alguns minutos para atualizar.</p></div>
 <div class="box"><h2>Anúncios</h2><div class="scroll" id="resumoAds"></div>
 <p class="dica">Visualizações são estimadas: o app conta 1 em cada 20 aberturas e multiplica por 20. Cliques são contados um a um.</p></div>
 </section>
@@ -253,14 +255,15 @@ function render(){
   var ap = D.aparelhos;
   var ofAt = D.ofertas.filter(valida).length, adAt = D.anuncios.filter(valida).length;
   var vis = 0, cli = 0; D.anuncios.forEach(function(a){ vis += Number(a.visualizacoes || 0); cli += Number(a.cliques || 0); });
+  var NT = D.notificacoes || [], so = { e: 0, a: 0 }, sa = { e: 0, a: 0 }; NT.forEach(function(x){ var t = x.tipo === 'alerta' ? sa : (x.tipo === 'oferta' ? so : null); if (t) { t.e += Number(x.entregues || 0); t.a += Number(x.abriram || 0); } });
   $('numeros').innerHTML =
     '<div class="num"><b>' + (ap && ap.ativos != null ? n(ap.ativos) : '?') + '</b><span>celulares com notificação ativa' + (ap && ap.total != null ? ' (de ' + n(ap.total) + ' registrados)' : '') + '</span></div>' +
     '<div class="num"><b>' + ofAt + '</b><span>ofertas no ar</span></div>' +
     '<div class="num"><b>' + D.lojas.filter(function(l){ return l.ativo !== false; }).length + '</b><span>lojas no app</span></div>' +
     '<div class="num"><b>' + adAt + '</b><span>anúncios no ar</span></div>' +
     '<div class="num"><b>' + n(vis) + '</b><span>visualizações de anúncios (estimadas)</span></div>' +
-    '<div class="num"><b>' + n(cli) + '</b><span>cliques em anúncios</span></div>';
-  $('resumoAds').innerHTML = tabAds(false);
+    '<div class="num"><b>' + n(cli) + '</b><span>cliques em anúncios</span></div>' + cardNot('ofertas', so) + cardNot('alertas', sa);
+  $('resumoAds').innerHTML = tabAds(false); $('resumoNot').innerHTML = tabNot();
   $('listaOfertas').innerHTML = D.ofertas.length ? '<table><tr><th></th><th>Produto</th><th>Preço</th><th>Loja</th><th>Período</th><th>Situação</th><th></th></tr>' + D.ofertas.map(function(o){
     return '<tr><td>' + (o.imagem_url ? '<img class="mini" src="' + esc(o.imagem_url) + '">' : '') + '</td><td><b>' + esc(o.produto) + '</b><br><small>' + (o.setor ? '<b>' + esc(o.setor) + '</b> · ' : '<b style=color:#c00>Sem setor</b> · ') + esc(o.descricao) + '</small></td><td>' + (o.preco_antigo ? '<s>R$ ' + esc(o.preco_antigo) + '</s><br>' : '') + 'R$ ' + esc(o.preco) + '</td><td>' + esc(o.loja) + '</td><td>' + br(o.data_inicio) + (o.data_fim ? ' a ' + br(o.data_fim) : '') + '</td><td>' + (valida(o) ? '<span class="tag">No ar</span>' : '<span class="tag off">Fora do ar</span>') + '</td><td><button class="bt sec peq" onclick="editarOferta(' + o.id + ')">Editar</button> <button class="bt peq" onclick="excluir(\'oferta\',' + o.id + ')">Excluir</button></td></tr>';
   }).join('') + '</table>' : '<p class="dica">Nenhuma oferta ainda.</p>';
@@ -278,6 +281,13 @@ function render(){
   $('listaVideos').innerHTML = vs.length ? '<table><tr><th>Vídeo</th><th>Loja</th><th>Período</th><th>Cliques</th><th>Situação</th><th></th></tr>' + vs.map(function(a){
     return '<tr><td><b>' + esc(a.titulo) + '</b><br><a href="' + esc(a.video_url) + '" target="_blank">ver vídeo</a></td><td>' + esc(a.loja || 'Todas') + '</td><td>' + br(a.data_inicio) + (a.data_fim ? ' a ' + br(a.data_fim) : '') + '</td><td>' + n(a.cliques) + '</td><td>' + (valida(a) ? '<span class="tag">No app</span>' : '<span class="tag off">Fora do app</span>') + '</td><td><button class="bt sec" onclick="editarVideo(' + a.id + ')">Editar</button> <button class="bt sec" onclick="excluir(\'anuncio\', ' + a.id + ')">Excluir</button></td></tr>';
   }).join('') + '</table>' : '<p class="dica">Nenhum vídeo ainda.</p>';
+}
+function pct(a, e){ return e ? (a / e * 100).toFixed(1).replace('.', ',') + '%' : '-'; }
+function cardNot(t, s){ return '<div class="num"><b>' + n(s.a) + '</b><span>abriram notificações de ' + t + ' (de ' + n(s.e) + ' entregues, ' + pct(s.a, s.e) + ')</span></div>'; }
+function tabNot(){
+  var NT = D.notificacoes || [];
+  if (!NT.length) return '<p class="dica">Nenhuma notificação encontrada.</p>';
+  return '<table><tr><th>Tipo</th><th>Quando</th><th>Notificação</th><th>Entregues</th><th>Abriram</th><th>Taxa</th></tr>' + NT.map(function(x){ return '<tr><td>' + (x.tipo === 'alerta' ? '<span class="tag">Alerta</span>' : (x.tipo === 'oferta' ? '<span class="tag">Oferta</span>' : '<span class="tag off">Outra</span>')) + '</td><td>' + esc(dataHora(x.enviada)) + '</td><td><b>' + esc(x.titulo) + '</b><br><small>' + esc(x.texto) + '</small></td><td>' + n(x.entregues) + '</td><td>' + n(x.abriram) + '</td><td>' + pct(x.abriram, x.entregues) + '</td></tr>'; }).join('') + '</table>';
 }
 function tabAds(acoes){
   var LA = D.anuncios.filter(function(a){ return !a.video_url; });
