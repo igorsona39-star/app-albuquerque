@@ -155,6 +155,12 @@ function cardTarefa(x){
   }else if(x.tipo==='encarte'){
     h+='<label>Foto do produto exposto com o preço</label><input id="f'+i+'" type="file" accept="image/*" capture="environment">'+
        '<button class="btn ok" onclick="concluir('+i+',\'ok\')">Enviar foto</button><button class="btn sec" onclick="concluir('+i+',\'sem_item\')">Loja não tem o item</button>';
+  }else if(x.tipo==='mercadoria'){
+    h+='<div class="muted">Mercadoria: tem na loja?</div><label>Se tem: foto do produto na loja</label><input id="f'+i+'" type="file" accept="image/*" capture="environment">'+
+       '<button class="btn ok" onclick="concluir('+i+',\'ok\')">Tem na loja - enviar foto</button><button class="btn sec" onclick="concluir('+i+',\'sem_item\')">Não tem na loja</button>';
+  }else if(x.tipo==='exposicao'){
+    h+='<div class="muted">Expor melhor este produto e responder com a foto</div><label>Foto da exposição</label><input id="f'+i+'" type="file" accept="image/*" capture="environment"><label>Observação (opcional)</label><textarea id="x'+i+'"></textarea>'+
+       '<button class="btn ok" onclick="concluir('+i+',\'ok\')">Enviar foto</button>';
   }else{
     h+='<label>Foto (opcional)</label><input id="f'+i+'" type="file" accept="image/*" capture="environment"><label>Observação (opcional)</label><textarea id="x'+i+'"></textarea>'+
        '<button class="btn ok" onclick="concluir('+i+',\'ok\')">Concluir tarefa</button>';
@@ -166,7 +172,7 @@ async function concluir(i,modo){
   try{
     var fi=$('f'+i);if(fi&&fi.files[0]&&modo!=='sem_item')b.foto_base64=await comprimir(fi.files[0]);
     if(t.tipo==='falta'&&modo!=='sem_item'){b.estoque=$('e'+i).value;b.perda=$('p'+i).value||'0';if(b.estoque===''){alert('Informe o estoque');return}}
-    if(t.tipo==='encarte'&&modo!=='sem_item'&&!b.foto_base64){alert('Tire a foto do produto');return}
+    if((t.tipo==='encarte'||t.tipo==='mercadoria'||t.tipo==='exposicao')&&modo!=='sem_item'&&!b.foto_base64){alert('Tire a foto do produto');return}
     var x=$('x'+i);if(x)b.texto=x.value;
     loading(true);
     var r=await api('concluir',b);
