@@ -1,0 +1,17 @@
+{
+  "name": "Albuquerque Gerentes",
+  "short_name": "Gerentes",
+  "start_url": "/app-albuquerque/gerentes/",
+  "scope": "/app-albuquerque/gerentes/",
+  "display": "standalone",
+  "background_color": "#0b2a6f",
+  "theme_color": "#0b2a6f",
+  "icons": [
+    {
+      "src": "/app-albuquerque/logo-app.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
