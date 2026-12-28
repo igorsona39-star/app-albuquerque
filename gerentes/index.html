@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0b2a6f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gerentes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.svg">
+<link rel="apple-touch-icon" href="../logo-app.jpg">
+<title>Albuquerque - Gerentes</title>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f1f3f7;color:#1c2333;padding-bottom:74px}
+header{background:linear-gradient(135deg,#050b1f,#0b2a6f);color:#f2c94c;border-bottom:3px solid #d4a017;padding:14px 16px;position:sticky;top:0;z-index:5}
+header h1{font-size:18px}header small{color:#fff;opacity:.85;font-size:12px}
+.sair{float:right;background:none;border:1px solid #f2c94c;color:#f2c94c;border-radius:8px;padding:4px 10px;font-size:12px}
+main{padding:14px;max-width:640px;margin:0 auto}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #d9dde6;z-index:6}
+.tabs button{flex:1;border:0;background:none;padding:9px 2px 10px;font-size:11px;color:#6b7280;font-weight:600}
+.tabs button b{display:block;font-size:19px;margin-bottom:2px}
+.tabs button.on{color:#0b2a6f;border-top:3px solid #d4a017;padding-top:6px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h3{font-size:16px;margin:6px 0}
+.muted{color:#6b7280;font-size:13px;margin:3px 0}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.b-pe{background:#fef9c3;color:#854d0e}.b-at{background:#fee2e2;color:#991b1b}.b-ok{background:#dcfce7;color:#166534}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cdd3df;border-radius:10px;font-size:16px;background:#fff;font-family:inherit}
+textarea{min-height:70px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;margin-top:10px;background:#0b2a6f;color:#f2c94c}
+.btn.sec{background:#fff;color:#991b1b;border:1px solid #fecaca}
+.btn.ok{background:#16a34a;color:#fff}
+.sub{font-size:16px;font-weight:700;margin:18px 0 8px;color:#0b2a6f}
+.thumb{width:100%;max-height:200px;object-fit:cover;border-radius:10px;margin-top:8px}
+.login{max-width:380px;margin:60px auto;padding:0 18px}
+.login img{display:block;width:90px;height:90px;margin:0 auto 14px;border-radius:20px}
+.login h2{text-align:center;color:#0b2a6f;margin-bottom:14px}
+.erro{color:#b91c1c;text-align:center;margin-top:10px;font-size:14px}
+.vazio{text-align:center;color:#6b7280;padding:26px 10px}
+#load{position:fixed;inset:0;background:rgba(255,255,255,.7);display:none;align-items:center;justify-content:center;z-index:30;font-weight:700;color:#0b2a6f}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#166534;color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:40;font-weight:600}
+.aviso{background:#e0e7ff;color:#1e3a8a;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px}
+.aviso button{margin-top:8px;background:#0b2a6f;color:#f2c94c;border:0;border-radius:8px;padding:8px 12px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="load">Enviando...</div><div id="toast"></div>
+<div id="app"></div>
+<script>
+var APP_ID='f346c071-c0d0-41c3-98c3-e556be76e4cc', API='https://albuquerque1905.app.n8n.cloud/webhook/gerentes-api', BASE='/app-albuquerque/gerentes/';
+var SETORES=['Açougue','Padaria','Hortifruti','Frios e Laticínios','Mercearia','Bebidas','Limpeza e Higiene','Bazar','Frente de Caixa','Depósito','Fachada e Estacionamento'];
+var S={tel:localStorage.getItem('g_tel')||'',pin:localStorage.getItem('g_pin')||'',dados:null,aba:'tarefas'};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function loading(v){$('load').style.display=v?'flex':'none'}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2500)}
+function api(acao,extra){
+  var b=Object.assign({acao:acao,telefone:S.tel,pin:S.pin},extra||{});
+  return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()});
+}
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async function(o){
+  try{await o.init({appId:APP_ID,serviceWorkerPath:BASE.slice(1)+'OneSignalSDKWorker.js',serviceWorkerParam:{scope:BASE},notifyButton:{enable:false}});window._os=o;vincular();}catch(e){}
+});
+function vincular(){
+  if(!window._os||!S.dados)return;
+  try{_os.login(S.dados.gerente.tel);_os.User.addTag('tipo','gerente');_os.User.addTag('loja_gerente',String(S.dados.gerente.loja||''));}catch(e){}
+}
+function notifOk(){try{return window._os&&_os.Notifications.permission===true}catch(e){return false}}
+function ativarNotif(){
+  if(!window._os){alert('Aguarde um instante e tente de novo.');return}
+  _os.Notifications.requestPermission().then(function(){vincular();render()});
+}
+function comprimir(file){
+  return new Promise(function(res,rej){
+    var fr=new FileReader();
+    fr.onerror=rej;
+    fr.onload=function(){
+      var im=new Image();
+      im.onerror=rej;
+      im.onload=function(){
+        var m=1100,w=im.width,h=im.height,k=Math.min(1,m/Math.max(w,h));
+        var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        res(c.toDataURL('image/jpeg',0.72).split(',')[1]);
+      };
+      im.src=fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function entrar(){
+  var t=$('lt').value.replace(/\D/g,''),p=$('lp').value.trim();
+  if(!t||!p){$('le').textContent='Informe telefone e PIN';return}
+  S.tel=t;S.pin=p;loading(true);
+  carregar(true);
+}
+function sair(){localStorage.removeItem('g_tel');localStorage.removeItem('g_pin');S.tel='';S.pin='';S.dados=null;render()}
+function carregar(primeira){
+  return api('listar').then(function(r){
+    loading(false);
+    if(r&&r.ok){
+      S.dados=r;localStorage.setItem('g_tel',S.tel);localStorage.setItem('g_pin',S.pin);vincular();render();
+    }else{
+      if(primeira||!S.dados){S.dados=null;localStorage.removeItem('g_pin');render();var e=$('le');if(e)e.textContent=(r&&r.erro)||'Telefone ou PIN inválido'}
+    }
+  }).catch(function(){loading(false);if(primeira){var e=$('le');if(e)e.textContent='Sem conexão. Tente novamente.'}});
+}
+function render(){
+  var a=$('app');
+  if(!S.dados){
+    a.innerHTML='<div class="login"><img src="../logo-app.jpg" alt=""><h2>Gerentes Albuquerque</h2>'+
+      '<label>Telefone (com DDD)</label><input id="lt" type="tel" inputmode="numeric" value="'+esc(S.tel)+'" placeholder="Ex.: 11999998888">'+
+      '<label>PIN</label><input id="lp" type="password" inputmode="numeric" placeholder="Seu PIN">'+
+      '<button class="btn" onclick="entrar()">Entrar</button><div class="erro" id="le"></div></div>';
+    return;
+  }
+  var d=S.dados,pend=d.tarefas.filter(function(t){return !t.entregue}).length;
+  var tabs=[['tarefas','📋','Tarefas'+(pend?' ('+pend+')':'')],['setores','📸','Setores'],['mercadoria','📦','Mercadorias'],['exposicao','🏷️','Exposição']];
+  a.innerHTML='<header><button class="sair" onclick="sair()">Sair</button><h1>Olá, '+esc(d.gerente.nome)+'</h1><small>Loja '+esc(d.gerente.loja)+' · atualizado '+esc(d.atualizado)+'</small></header><main>'+
+    (notifOk()?'':'<div class="aviso">Ative as notificações para receber avisos das suas tarefas.<br><button onclick="ativarNotif()">Ativar notificações</button><div class="muted">No iPhone, primeiro use “Adicionar à Tela de Início”.</div></div>')+
+    view()+'</main><nav class="tabs">'+tabs.map(function(t){return '<button class="'+(S.aba===t[0]?'on':'')+'" onclick="aba(\''+t[0]+'\')"><b>'+t[1]+'</b>'+t[2]+'</button>'}).join('')+'</nav>';
+}
+function aba(x){S.aba=x;render();window.scrollTo(0,0)}
+function view(){
+  if(S.aba==='tarefas')return viewTarefas();
+  if(S.aba==='setores')return formReg('setores');
+  if(S.aba==='mercadoria')return formReg('mercadoria');
+  return formReg('exposicao');
+}
+function viewTarefas(){
+  var t=S.dados.tarefas,out='';
+  var pend=t.map(function(x,i){x._i=i;return x}).filter(function(x){return !x.entregue});
+  var ok=t.filter(function(x){return x.entregue});
+  if(!pend.length)out+='<div class="vazio">Nenhuma tarefa pendente. Bom trabalho!</div>';
+  pend.forEach(function(x){out+=cardTarefa(x)});
+  if(ok.length){out+='<div class="sub">Concluídas hoje</div>';ok.forEach(function(x){
+    out+='<div class="card"><span class="badge b-ok">'+(x.status==='sem_item'?'Sem o item':'Concluída')+'</span><h3>'+esc(x.descricao)+'</h3>'+(x.foto_url?'<img class="thumb" loading="lazy" src="'+esc(x.foto_url)+'">':'')+'</div>'});}
+  return out;
+}
+function cardTarefa(x){
+  var i=x._i;
+  var badge=x.atrasada?'<span class="badge b-at">Atrasada</span>':'<span class="badge b-pe">Pendente</span>';
+  var h='<div class="card">'+badge+'<h3>'+esc(x.descricao)+'</h3>';
+  if(x.tipo==='encarte')h+='<div class="muted">Preço do encarte: <b>'+esc(x.preco||'-')+'</b></div>';
+  h+='<div class="muted">'+(x.hora?'Entregar até '+esc(x.hora):'Para hoje')+(x.prazo?' · '+esc(x.prazo):'')+'</div>';
+  if(x.tipo==='falta'){
+    h+='<label>Estoque atual</label><input id="e'+i+'" type="number" inputmode="decimal"><label>Perda</label><input id="p'+i+'" type="number" inputmode="decimal" placeholder="0">'+
+       '<label>Foto (opcional)</label><input id="f'+i+'" type="file" accept="image/*" capture="environment">'+
+       '<button class="btn ok" onclick="concluir('+i+',\'ok\')">Enviar</button><button class="btn sec" onclick="concluir('+i+',\'sem_item\')">Não temos esse item</button>';
+  }else if(x.tipo==='encarte'){
+    h+='<label>Foto do produto exposto com o preço</label><input id="f'+i+'" type="file" accept="image/*" capture="environment">'+
+       '<button class="btn ok" onclick="concluir('+i+',\'ok\')">Enviar foto</button><button class="btn sec" onclick="concluir('+i+',\'sem_item\')">Loja não tem o item</button>';
+  }else{
+    h+='<label>Foto (opcional)</label><input id="f'+i+'" type="file" accept="image/*" capture="environment"><label>Observação (opcional)</label><textarea id="x'+i+'"></textarea>'+
+       '<button class="btn ok" onclick="concluir('+i+',\'ok\')">Concluir tarefa</button>';
+  }
+  return h+'</div>';
+}
+async function concluir(i,modo){
+  var t=S.dados.tarefas[i],b={tarefa_id:t.id,modo:modo};
+  try{
+    var fi=$('f'+i);if(fi&&fi.files[0]&&modo!=='sem_item')b.foto_base64=await comprimir(fi.files[0]);
+    if(t.tipo==='falta'&&modo!=='sem_item'){b.estoque=$('e'+i).value;b.perda=$('p'+i).value||'0';if(b.estoque===''){alert('Informe o estoque');return}}
+    if(t.tipo==='encarte'&&modo!=='sem_item'&&!b.foto_base64){alert('Tire a foto do produto');return}
+    var x=$('x'+i);if(x)b.texto=x.value;
+    loading(true);
+    var r=await api('concluir',b);
+    loading(false);
+    if(r&&r.ok){toast('Enviado!');carregar()}else alert('Não foi possível enviar. Tente de novo.');
+  }catch(e){loading(false);alert('Erro ao enviar a foto. Tente de novo.')}
+}
+var NOMES={antes_abertura:'Antes da abertura',pos_abertura:'Depois da abertura',mercadoria_nao_exposta:'Mercadoria sem exposição/venda',exposicao_melhor:'Precisa de exposição melhor'};
+function formReg(k){
+  var d=S.dados,h='',tipos=[];
+  var opt=function(l,sel){return '<option value="">Selecione</option>'+l.map(function(s){return '<option>'+esc(s)+'</option>'}).join('')};
+  if(k==='setores'){
+    tipos=['antes_abertura','pos_abertura'];
+    h+='<div class="card"><h3>Foto do setor</h3><label>Momento</label><select id="rt"><option value="antes_abertura">Antes da abertura da loja</option><option value="pos_abertura">Depois da abertura da loja</option></select>'+
+       '<label>Setor</label><select id="rs">'+opt(SETORES)+'</select><input type="hidden" id="rp" value="">';
+  }else if(k==='mercadoria'){
+    tipos=['mercadoria_nao_exposta'];
+    h+='<div class="card"><h3>Mercadoria que chegou e não foi exposta ou vendida</h3><input type="hidden" id="rt" value="mercadoria_nao_exposta">'+
+       '<label>Produto</label><input id="rp" placeholder="Nome do produto"><label>Setor</label><select id="rs">'+opt(SETORES)+'</select>';
+  }else{
+    tipos=['exposicao_melhor'];
+    h+='<div class="card"><h3>Mercadoria que precisa de exposição melhor</h3><input type="hidden" id="rt" value="exposicao_melhor">'+
+       '<label>Produto</label><input id="rp" placeholder="Nome do produto"><label>Setor</label><select id="rs">'+opt(SETORES)+'</select>';
+  }
+  h+='<label>Foto</label><input id="rf" type="file" accept="image/*" capture="environment"><label>Observação</label><textarea id="ro"></textarea>'+
+     '<button class="btn ok" onclick="enviarReg(\''+k+'\')">Enviar</button></div>';
+  var lista=d.registros.filter(function(r){return tipos.indexOf(r.tipo)>=0});
+  h+='<div class="sub">Enviados hoje ('+lista.length+')</div>';
+  if(!lista.length)h+='<div class="vazio">Nada enviado hoje.</div>';
+  lista.forEach(function(r){h+='<div class="card"><span class="badge b-ok">'+esc(NOMES[r.tipo]||r.tipo)+'</span><h3>'+esc(r.produto||r.setor)+'</h3><div class="muted">'+esc(r.setor)+' · '+esc(r.hora)+'</div>'+(r.observacao?'<div class="muted">'+esc(r.observacao)+'</div>':'')+(r.foto_url?'<img class="thumb" loading="lazy" src="'+esc(r.foto_url)+'">':'')+'</div>'});
+  return h;
+}
+async function enviarReg(k){
+  var tipo=$('rt').value,setor=$('rs').value,prod=$('rp').value.trim(),obs=$('ro').value.trim(),f=$('rf').files[0];
+  if(!setor){alert('Escolha o setor');return}
+  if(k!=='setores'&&!prod){alert('Informe o produto');return}
+  if(!f){alert('Tire a foto');return}
+  try{
+    loading(true);
+    var b64=await comprimir(f);
+    var r=await api('registro',{tipo:tipo,setor:setor,produto:prod,observacao:obs,foto_base64:b64});
+    loading(false);
+    if(r&&r.ok){toast('Enviado!');carregar()}else alert('Não foi possível enviar. Tente de novo.');
+  }catch(e){loading(false);alert('Erro ao enviar. Tente de novo.')}
+}
+render();
+if(S.tel&&S.pin){loading(true);carregar(true)}
+setInterval(function(){if(S.dados&&!document.hidden&&document.activeElement&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='SELECT'){carregar()}},90000);
+</script>
+</body>
+</html>
